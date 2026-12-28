@@ -42,6 +42,8 @@ const ROOM_FILE: Record<string, string> = {
   'study-of-self': 'studyOfSelf.ts',
   'discipline-of-the-body': 'disciplineOfBody.ts',
   'private-study': 'privateStudy.ts',
+  podcast: 'podcast.ts',
+  visuals: 'visuals.ts',
   unfinished: 'unfinished.ts',
   exchange: 'questions.ts',
 };
@@ -318,6 +320,18 @@ function main(): void {
     '    categories: [],',
     '    tags: [],',
     `    date: '${date}',`,
+    ...(type === 'podcast'
+      ? [
+          "    // TODO: author to supply — audio file URL, duration and episode notes.",
+          "    audio: '',",
+        ]
+      : []),
+    ...(type === 'visual'
+      ? [
+          "    // TODO: author to supply — images/videos in media[] (kind, src, alt).",
+          '    media: [],',
+        ]
+      : []),
     "    // TODO: author to supply — summary, body, and any related refs.",
     "    body: '',",
     '    related: [],',

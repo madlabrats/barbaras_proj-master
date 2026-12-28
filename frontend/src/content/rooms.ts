@@ -10,14 +10,15 @@ export type { RoomId } from './types';
  *
  * Navigation order (public book):
  *   Articles · The Study of Self · The Discipline of the Body · Creative
- *   Writing · Notes · Book Collections · Intellectual Genealogy · The Red
- *   Thread · Collaborations · Members' Library · Index · About
+ *   Writing · Notes · Book Collections · Podcast · Visuals · Collaborations ·
+ *   Members' Library · Index · About
  *
  * The protected names stay exact — The Foyer · The Study of Self · The
- * Discipline of the Body · Intellectual Genealogy · The Red Thread · Unfinished
- * Archive — and the author's own renames are applied on top of them:
+ * Discipline of the Body · Unfinished Archive — and the author's own renames
+ * are applied on top of them:
  *   Essays → Articles · The Exchange → Collaborations · The Private Study →
- *   Members' Library · Books + Collections → Book Collections.
+ *   Members' Library · Books + Collections → Book Collections ·
+ *   Intellectual Genealogy → Podcast · The Red Thread → Visuals.
  *
  * Old routes keep working: every superseded path is listed in `aliases` and
  * redirected by the router (including reading views, via `aliasRoutePairs`).
@@ -29,8 +30,7 @@ export type RoomRender =
   | 'list'
   | 'shelf'
   | 'cabinet'
-  | 'genealogy'
-  | 'red-thread'
+  | 'visuals'
   | 'unfinished'
   | 'index'
   | 'exchange'
@@ -231,36 +231,34 @@ export const rooms: readonly Room[] = [
     emptyMessage: 'No collections yet.',
   },
   {
-    id: 'genealogy',
-    path: '/genealogy',
-    aliases: ['/intellectual-genealogy'],
+    id: 'podcast',
+    path: '/podcast',
+    aliases: ['/genealogy', '/intellectual-genealogy'],
     index: 8,
-    navLabel: 'Intellectual Genealogy',
-    title: 'Intellectual Genealogy',
-    kicker: 'Intellectual Genealogy',
-    description:
-      'How ideas are related: thinkers, books, concepts and this archive’s own writing, drawn from one relationship record.',
+    navLabel: 'Podcast',
+    title: 'Podcast',
+    kicker: 'Podcast',
+    description: 'Recorded conversations and spoken notes, gathered with their episode notes.',
     accent: '#6b1f33',
-    ornament: 'thread',
-    render: 'genealogy',
-    contentTypes: [],
-    ...waiting('No connections yet.'),
+    ornament: 'lamplight',
+    render: 'list',
+    contentTypes: ['podcast'],
+    ...waiting('No episodes yet.'),
   },
   {
-    id: 'red-thread',
-    path: '/red-thread',
-    aliases: ['/the-red-thread'],
+    id: 'visuals',
+    path: '/visuals',
+    aliases: ['/red-thread', '/the-red-thread', '/red-theory'],
     index: 9,
-    navLabel: 'The Red Thread',
-    title: 'The Red Thread',
-    kicker: 'The Red Thread',
-    description:
-      'The visible line between related works and concepts — the same relationship data, drawn.',
+    navLabel: 'Visuals',
+    title: 'Visuals',
+    kicker: 'Visuals',
+    description: 'Images and moving image: photographs, drawings and video work in one room.',
     accent: '#d1146f',
     ornament: 'thread',
-    render: 'red-thread',
-    contentTypes: [],
-    ...waiting('No threads yet.'),
+    render: 'visuals',
+    contentTypes: ['visual'],
+    ...waiting('No visuals yet.'),
   },
   {
     id: 'exchange',

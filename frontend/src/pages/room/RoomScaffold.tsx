@@ -58,9 +58,9 @@ export function RoomScaffold({
 }
 
 /**
- * A room whose content is a feature (Genealogy, Red Thread, Index,
- * Collaborations). Pass `children` for the feature itself, or nothing to
- * render the room's own child routes inside the frame.
+ * A room whose content is a feature (Index, Collaborations). Pass `children`
+ * for the feature itself, or nothing to render the room's own child routes
+ * inside the frame.
  */
 export function FeatureRoom({
   roomId,

@@ -11,6 +11,7 @@ export type {
   RelatedRef,
   RoomId,
   TitleRecord,
+  VisualMedia,
 } from './types';
 
 /**

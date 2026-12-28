@@ -39,8 +39,7 @@ const load = {
   shelf: () => import('../pages/shelf/BooksShelfPage'),
   cabinet: () => import('../pages/cabinet/CabinetPage'),
   unfinished: () => import('../pages/unfinished/UnfinishedArchivePage'),
-  genealogy: () => import('../pages/genealogy/GenealogyPage'),
-  redThread: () => import('../pages/redthread/RedThreadPage'),
+  visuals: () => import('../pages/visuals/VisualsPage'),
   conceptIndex: () => import('../pages/index/ConceptIndexPage'),
   exchangeRoute: () => import('../pages/exchange/ExchangeRoute'),
   exchangeHome: () => import('../pages/exchange/ExchangeHome'),
@@ -59,8 +58,7 @@ const UnfinishedArchivePage = lazy(() =>
 );
 /* The feature rooms export their route element (the room frame around the
    feature) as the default export, so the frame travels with the feature. */
-const GenealogyPage = lazy(() => load.genealogy().then((m) => ({ default: m.default })));
-const RedThreadPage = lazy(() => load.redThread().then((m) => ({ default: m.default })));
+const VisualsPage = lazy(() => load.visuals().then((m) => ({ default: m.default })));
 const ConceptIndexPage = lazy(() =>
   load.conceptIndex().then((m) => ({ default: m.default })),
 );
@@ -84,8 +82,7 @@ const roomRenderLoaders: Record<RoomRender, PageLoader> = {
   list: load.room,
   shelf: load.shelf,
   cabinet: load.cabinet,
-  genealogy: load.genealogy,
-  'red-thread': load.redThread,
+  visuals: load.visuals,
   unfinished: load.unfinished,
   index: load.conceptIndex,
   exchange: load.exchangeRoute,
@@ -139,11 +136,12 @@ function routeForRoom(room: Room): RouteObject | null {
         children: [{ path: ':slug', element: <ReadingView /> }],
       };
 
-    case 'genealogy':
-      return { path, element: <GenealogyPage /> };
-
-    case 'red-thread':
-      return { path, element: <RedThreadPage /> };
+    case 'visuals':
+      return {
+        path,
+        element: <VisualsPage />,
+        children: [{ path: ':slug', element: <ReadingView /> }],
+      };
 
     case 'index':
       return { path, element: <ConceptIndexPage /> };

@@ -1,9 +1,8 @@
 import type { ArchiveItem, Concept, RefKind, RelatedRef, RoomId } from './types';
 
 /**
- * The relationship graph — ONE shared source for Intellectual Genealogy,
- * The Red Thread, the Index, Collections and the connections block in the
- * reading view.
+ * The relationship graph — ONE shared source for the Index, Collections and
+ * the connections block in the reading view.
  *
  * Edges come from two places only: `item.related[]` and `concept.connections`.
  * Both are written by hand in the catalogue; nothing is inferred, and every
@@ -134,7 +133,7 @@ export function neighbors(graph: Graph, id: string): GraphNode[] {
   return out;
 }
 
-/** Edges grouped by concept — the shape Genealogy and the Index render. */
+/** Edges grouped by concept — the shape the relationship drawings and Index render. */
 export function conceptGroups(graph: Graph): { concept: GraphNode; links: GraphNode[] }[] {
   return graph.nodes
     .filter((node) => node.kind === 'concept')

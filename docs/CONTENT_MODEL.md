@@ -24,7 +24,7 @@ type Room = {
   aliases: string[];        // superseded paths that redirect here
   index: number;            // position in the book (0…14)
   navLabel: string;         // short chrome label
-  title: string;            // room name — exact for the seven protected rooms
+  title: string;            // room name — exact for the protected rooms
   kicker: string;           // line above the title
   description: string;      // one-line description / meta description
   accent: string;           // hex accent for room chrome
@@ -53,19 +53,24 @@ type RoomOrnament =
 | 6 | `study-of-self` | `/study-of-self` | list | lamplight | `essay`, `note` |
 | 7 | `discipline-of-the-body` | `/discipline-of-the-body` | list | window | `essay`, `note` |
 | 8 | `private-study` | `/members-library` | list | lamplight | `essay`, `note`, `collection` |
-| 9 | `genealogy` | `/genealogy` | genealogy | thread | — |
-| 10 | `red-thread` | `/red-thread` | red-thread | thread | — |
+| 9 | `podcast` | `/podcast` | list | lamplight | `podcast` |
+| 10 | `visuals` | `/visuals` | visuals | thread | `visual` |
 | 11 | `unfinished` | `/unfinished` | unfinished | paper | `work-in-progress` |
 | 12 | `index` | `/index` | index | ledger | — |
 | 13 | `exchange` | `/collaborations` | exchange | paper | `question` |
 | 14 | `about` | `/about` | about | lamplight | — |
 
 **The protected names must not be reinterpreted:**
-The Foyer · The Study of Self · The Discipline of the Body · Intellectual
-Genealogy · The Red Thread · Unfinished Archive. The author's own renames sit
-on top of them: Essays → **Articles**, The Exchange → **Collaborations**, The
-Private Study → **Members' Library**. Everything else uses plain editorial
-names.
+The Foyer · The Study of Self · The Discipline of the Body · Unfinished
+Archive · Members' Library. The author's own renames sit on top of them:
+Essays → **Articles**, The Exchange → **Collaborations**, The Private Study →
+**Members' Library**, Intellectual Genealogy → **Podcast**, The Red Thread →
+**Visuals**. Everything else uses plain editorial names.
+
+> **Rename note (2026-12-28):** the repository never contained a room called
+> *Red Theory*; the only red room was *The Red Thread*. That room was renamed
+> to **Visuals**, and `/red-theory` is additionally accepted as an alias of
+> `/visuals` so either old reference lands in the right place.
 
 ### Ambient ornament
 
@@ -87,8 +92,8 @@ overflow.
 | `/cabinet` | `/collections` |
 | `/creative-work`, `/theatre` | `/creative-writing` |
 | `/private-study` | `/members-library` |
-| `/intellectual-genealogy` | `/genealogy` |
-| `/the-red-thread` | `/red-thread` |
+| `/genealogy`, `/intellectual-genealogy` | `/podcast` |
+| `/red-thread`, `/the-red-thread`, `/red-theory` | `/visuals` |
 | `/archive`, `/private-archive` | `/unfinished` |
 | `/exchange` | `/collaborations` |
 
@@ -100,7 +105,8 @@ via `aliasRoutePairs()`.
 ## 2. Archive items
 
 One type covers essays, notes, books, collections, creative work, drafts,
-questions and reader responses. The difference is `type` + `room` + `status`.
+questions, reader responses, podcast episodes and visual works. The difference
+is `type` + `room` + `status`.
 
 ```ts
 type ArchiveItem = {
@@ -123,11 +129,24 @@ type ArchiveItem = {
   year?: string;         // book
   source?: string;       // collection
   marginalia?: MarginalNote[];  // glosses anchored on words in `body`
+  audio?: string;        // podcast — public path or http(s) URL to audio
+  duration?: string;     // podcast — display duration, e.g. "42 min"
+  episode?: number;      // podcast — positive episode number
+  media?: VisualMedia[]; // visual — images and video that make up the work
+};
+
+type VisualMedia = {
+  kind: 'image' | 'video';
+  src: string;           // public path or http(s) URL
+  alt?: string;          // required by convention for images (warning if absent)
+  caption?: string;
+  poster?: string;       // video poster image
 };
 
 type ContentType =
   | 'essay' | 'note' | 'creative' | 'book' | 'collection'
-  | 'work-in-progress' | 'question' | 'reader-response';
+  | 'work-in-progress' | 'question' | 'reader-response'
+  | 'podcast' | 'visual';
 
 type RelatedRef = { kind: 'item' | 'concept'; id: string };
 
@@ -158,6 +177,8 @@ Each room's catalogue is an array in `src/content/entries/`:
 | `collections.ts` | `collections` (+ private-study) | `collection` |
 | `creativeWork.ts` | `creative-writing` | `creative` |
 | `studyOfSelf.ts`, `disciplineOfBody.ts`, `privateStudy.ts` | their rooms | as bound |
+| `podcast.ts` | `podcast` | `podcast` |
+| `visuals.ts` | `visuals` | `visual` |
 | `unfinished.ts` | `unfinished` | `work-in-progress` |
 | `questions.ts` | `exchange` | `question` |
 | `concepts.ts` | — (concepts, not items) | `Concept[]` |
@@ -232,8 +253,6 @@ broken link can never blank a page.
 
 | consumer | reads |
 | --- | --- |
-| Intellectual Genealogy | `conceptGroups(graph)` + `GraphSvg` |
-| The Red Thread | `edgesFor` per item + `GraphSvg variant="thread"` |
 | Index | `allConcepts` + `allItems` |
 | Collections | `linkedItems(graph, id)` |
 | Reading view “Connected to this piece” | `neighbors(graph, id)` |
@@ -265,6 +284,10 @@ stripped from the production build) and in the test suite.
 - duplicate `concept` slug
 - `marginalia` that is not an array, or a note missing `anchor` / `note` text
 - a `marginalia` anchor that does not appear in the item's `body`
+- non-string `audio` / unsafe `audio` URL / non-string `duration` / invalid
+  `episode`
+- non-array `media`, media entry not an object, unknown `kind`, missing/unsafe
+  `src` or `poster`, non-string `alt` / `caption`
 
 **Warnings**
 
@@ -274,10 +297,13 @@ stripped from the production build) and in the test suite.
 - more than one `featured` item
 - empty `body` / empty concept `description`
 - a `marginalia` anchor that occurs more than once, or twice in one item
+- published podcast episode with no `audio`
+- published visual work with no `media`
+- image media entry with no `alt` text
 
-A dangling link is an error on purpose: Genealogy, the Red Thread, the Index
-and the reading view's connections block all render from the same data, so one
-broken ref would show as a dead end in four places at once.
+A dangling link is an error on purpose: the Index, Collections and the reading
+view's connections block all render from the same data, so one broken ref
+would show as a dead end in several places at once.
 
 ---
 

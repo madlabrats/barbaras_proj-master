@@ -6,7 +6,8 @@ import { formatDate, getReadingTime } from '../../lib/format';
 
 export function FeaturedEntry({ entry }: { entry: ArchiveItem }) {
   const room = getRoom(entry.room);
-  const readingTime = getReadingTime(entry);
+  const readingTime =
+    entry.type !== 'podcast' && !entry.audio ? getReadingTime(entry) : undefined;
 
   if (!room) {
     return null;
@@ -21,6 +22,8 @@ export function FeaturedEntry({ entry }: { entry: ArchiveItem }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.62rem] uppercase tracking-[0.22em] text-muted">
         <span>{room.title}</span>
         <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+        {entry.episode ? <span>Episode {entry.episode}</span> : null}
+        {entry.duration ? <span>{entry.duration}</span> : null}
         {readingTime ? <span>{readingTime}</span> : null}
       </div>
       <h2 className="mt-4 font-display text-3xl leading-tight text-ink transition-colors group-hover:text-pink sm:text-4xl">

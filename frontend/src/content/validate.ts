@@ -15,10 +15,9 @@ import type { ArchiveItem, Concept, RelatedRef } from './types';
    * the test suite, which runs the same checks against good and bad fixtures.
 
    Nothing here invents or rejects content on the basis of style — only of
-   structure. A dangling link is an error: Intellectual Genealogy, The Red
-   Thread, the Index and the reading view's connections block all render from
-   the same relationship data, so one broken ref would show as a dead end in
-   all four.
+   structure. A dangling link is an error: the Index, Collections and the
+   reading view's connections block all render from the same relationship
+   data, so one broken ref would show as a dead end in several places at once.
    --------------------------------------------------------------------------- */
 
 export type ContentIssue = {
@@ -39,7 +38,10 @@ const ITEM_TYPES = new Set([
   'work-in-progress',
   'question',
   'reader-response',
+  'podcast',
+  'visual',
 ]);
+const MEDIA_KINDS = new Set(['image', 'video']);
 
 /** Re-exported from the registry so tests and callers have one home for it. */
 export { RESERVED_EXCHANGE_SLUGS } from './rooms';
@@ -50,6 +52,82 @@ function text(value: unknown): string {
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+}
+
+/** Media may be served from this site or an explicit http(s) URL — never an
+ *  inline script/URL scheme. */
+function isSafeMediaSrc(value: string): boolean {
+  const src = value.trim();
+  if (!src) return false;
+  if (src.startsWith('//')) return false;
+  if (src.startsWith('/') || src.startsWith('./') || src.startsWith('../')) return true;
+  return /^https?:\/\//i.test(src);
+}
+
+function checkMedia(
+  media: unknown,
+  ownerRef: string,
+  issues: ContentIssue[],
+): void {
+  if (media === undefined) return;
+  if (!Array.isArray(media)) {
+    issues.push({ severity: 'error', ref: ownerRef, message: 'media must be an array' });
+    return;
+  }
+
+  media.forEach((raw, index) => {
+    const at = `media[${index}]`;
+    if (!raw || typeof raw !== 'object') {
+      issues.push({
+        severity: 'error',
+        ref: ownerRef,
+        message: `${at} must be an object with kind and src`,
+      });
+      return;
+    }
+    const entry = raw as Record<string, unknown>;
+    if (!MEDIA_KINDS.has(text(entry.kind))) {
+      issues.push({
+        severity: 'error',
+        ref: ownerRef,
+        message: `${at} has unknown kind "${text(entry.kind)}" (expected image or video)`,
+      });
+    }
+    const src = text(entry.src).trim();
+    if (!src) {
+      issues.push({ severity: 'error', ref: ownerRef, message: `${at} is missing a src` });
+    } else if (!isSafeMediaSrc(src)) {
+      issues.push({
+        severity: 'error',
+        ref: ownerRef,
+        message: `${at} src must be a site path or http(s) URL`,
+      });
+    }
+    if (entry.kind === 'image' && !text(entry.alt).trim()) {
+      issues.push({
+        severity: 'warning',
+        ref: ownerRef,
+        message: `${at} image is missing alt text`,
+      });
+    }
+    if (entry.alt !== undefined && typeof entry.alt !== 'string') {
+      issues.push({ severity: 'error', ref: ownerRef, message: `${at} alt must be text` });
+    }
+    if (entry.caption !== undefined && typeof entry.caption !== 'string') {
+      issues.push({ severity: 'error', ref: ownerRef, message: `${at} caption must be text` });
+    }
+    if (entry.poster !== undefined) {
+      if (typeof entry.poster !== 'string') {
+        issues.push({ severity: 'error', ref: ownerRef, message: `${at} poster must be text` });
+      } else if (entry.poster && !isSafeMediaSrc(entry.poster)) {
+        issues.push({
+          severity: 'error',
+          ref: ownerRef,
+          message: `${at} poster must be a site path or http(s) URL`,
+        });
+      }
+    }
+  });
 }
 
 /** Every id that exists: items first, then concepts. */
@@ -340,6 +418,43 @@ export function validateItems(
     }
 
     checkMarginalia(item?.marginalia, text(item?.body), ref, issues);
+
+    if (item?.audio !== undefined) {
+      if (typeof item.audio !== 'string') {
+        issues.push({ severity: 'error', ref, message: 'audio must be a site path or http(s) URL' });
+      } else if (item.audio.trim() && !isSafeMediaSrc(item.audio)) {
+        issues.push({
+          severity: 'error',
+          ref,
+          message: 'audio must be a site path or http(s) URL',
+        });
+      }
+    }
+    if (item?.duration !== undefined && typeof item.duration !== 'string') {
+      issues.push({ severity: 'error', ref, message: 'duration must be text' });
+    }
+    if (
+      item?.episode !== undefined &&
+      (typeof item.episode !== 'number' || !Number.isFinite(item.episode) || item.episode < 1)
+    ) {
+      issues.push({ severity: 'error', ref, message: 'episode must be a positive number' });
+    }
+    checkMedia(item?.media, ref, issues);
+
+    if (item?.type === 'podcast' && item.status === 'published' && !text(item.audio).trim()) {
+      issues.push({
+        severity: 'warning',
+        ref,
+        message: 'published podcast episode has no audio yet',
+      });
+    }
+    if (item?.type === 'visual' && item.status === 'published' && !item.media?.length) {
+      issues.push({
+        severity: 'warning',
+        ref,
+        message: 'published visual work has no media yet',
+      });
+    }
   });
 
   if (featuredCount > 1) {

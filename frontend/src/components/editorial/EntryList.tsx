@@ -8,7 +8,16 @@ export function EntryList({ entries }: { entries: ArchiveItem[] }) {
   return (
     <div>
       {entries.map((entry, index) => {
-        const readingTime = getReadingTime(entry);
+        const readingTime =
+          entry.type !== 'podcast' && !entry.audio ? getReadingTime(entry) : undefined;
+        const images = entry.media?.filter((media) => media.kind === 'image').length ?? 0;
+        const videos = entry.media?.filter((media) => media.kind === 'video').length ?? 0;
+        const mediaLabel = [
+          images > 0 ? `${images} ${images === 1 ? 'image' : 'images'}` : '',
+          videos > 0 ? `${videos} ${videos === 1 ? 'video' : 'videos'}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
 
         return (
           <Link
@@ -23,7 +32,10 @@ export function EntryList({ entries }: { entries: ArchiveItem[] }) {
             <div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.62rem] uppercase tracking-[0.22em] text-muted">
                 <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+                {entry.episode ? <span>Episode {entry.episode}</span> : null}
+                {entry.duration ? <span>{entry.duration}</span> : null}
                 {readingTime ? <span>{readingTime}</span> : null}
+                {mediaLabel ? <span>{mediaLabel}</span> : null}
                 {entry.tags?.length ? <span>{entry.tags.join(' · ')}</span> : null}
               </div>
               <h2 className="entry-row__title mt-3 font-display text-2xl leading-tight text-ink transition-colors sm:text-3xl">

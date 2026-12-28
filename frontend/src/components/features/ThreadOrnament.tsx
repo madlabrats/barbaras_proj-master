@@ -1,7 +1,7 @@
 import { useReducedMotionPref } from '../../lib/prefs';
 
 /* ---------------------------------------------------------------------------
-   The empty Red Thread: one delicate strand (and its shadow) lying across
+   The empty Visuals room: one delicate strand (and its shadow) lying across
    the page where no thread has been drawn yet.
 
    The shape is a cubic spline whose control points are morphed between two

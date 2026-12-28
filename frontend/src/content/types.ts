@@ -20,8 +20,8 @@ export type RoomId =
   | 'study-of-self'
   | 'discipline-of-the-body'
   | 'private-study'
-  | 'genealogy'
-  | 'red-thread'
+  | 'podcast'
+  | 'visuals'
   | 'unfinished'
   | 'index'
   | 'exchange'
@@ -35,7 +35,21 @@ export type ContentType =
   | 'collection'
   | 'work-in-progress'
   | 'question'
-  | 'reader-response';
+  | 'reader-response'
+  | 'podcast'
+  | 'visual';
+
+/** One image or video attached to a visual work. */
+export type VisualMedia = {
+  kind: 'image' | 'video';
+  /** Public path or http(s) URL to the media file. */
+  src: string;
+  /** Required for images; describes the content for screen readers. */
+  alt?: string;
+  caption?: string;
+  /** Poster image for a video. */
+  poster?: string;
+};
 
 export type ItemStatus = 'draft' | 'published';
 
@@ -82,9 +96,17 @@ export type ArchiveItem = {
   year?: string;
   /** `collection` — where the curated reference came from. */
   source?: string;
+  /** `podcast` — public path or http(s) URL to the episode audio. */
+  audio?: string;
+  /** `podcast` — display duration (e.g. "42 min"). */
+  duration?: string;
+  /** `podcast` — episode number. */
+  episode?: number;
+  /** `visual` — images and videos that make up the work. */
+  media?: readonly VisualMedia[];
 };
 
-/** An idea the archive returns to. Feeds Genealogy, Red Thread and the Index. */
+/** An idea the archive returns to. Feeds Index, Collections and connections. */
 export type Concept = {
   id: string;
   name: string;

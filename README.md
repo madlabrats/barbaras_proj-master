@@ -15,14 +15,19 @@ ornamental borders — peels away with the archive's page curl into a light edit
 archive of fifteen rooms: antique ivory paper, burgundy and gold structure,
 saturated pink for display. A chrome control flips the whole site to a deep
 burgundy-black theme (persisted, `prefers-color-scheme` respected until you
-choose). The seven protected names — The Foyer, The Study of Self, The
-Discipline of the Body, Members' Library, Intellectual Genealogy, The Red
-Thread, Unfinished Archive — sit alongside plain editorial rooms.
+choose). The protected names — The Foyer, The Study of Self, The Discipline of
+the Body, Members' Library, Unfinished Archive — sit alongside plain editorial
+rooms.
 
 The public book runs in this order (twelve rooms, the Foyer behind them):
 Articles · The Study of Self · The Discipline of the Body · Creative Writing ·
-Notes · Book Collections · Intellectual Genealogy · The Red Thread ·
-Collaborations · Members' Library · Index · About.
+Notes · Book Collections · Podcast · Visuals · Collaborations · Members'
+Library · Index · About.
+
+The former feature rooms are now **Podcast** (formerly *Intellectual
+Genealogy*) and **Visuals** (formerly *The Red Thread*). The repository never
+contained a room named *Red Theory*, so `/red-theory` is also kept as an alias
+of `/visuals`. Old room and reading-view URLs redirect to the canonical paths.
 
 | Route | Room |
 | --- | --- |
@@ -35,8 +40,8 @@ Collaborations · Members' Library · Index · About.
 | `/study-of-self` | The Study of Self |
 | `/discipline-of-the-body` | The Discipline of the Body |
 | `/members-library` | Members' Library (alias `/private-study`, passphrase-gated) |
-| `/genealogy` | Intellectual Genealogy (alias `/intellectual-genealogy`) |
-| `/red-thread` | The Red Thread (alias `/the-red-thread`) |
+| `/podcast` | Podcast (aliases `/genealogy`, `/intellectual-genealogy`; episodes with optional audio) |
+| `/visuals` | Visuals (aliases `/red-thread`, `/the-red-thread`, `/red-theory`; images and video) |
 | `/unfinished` | Unfinished Archive (owner-gated; drafts live here) |
 | `/index` | Index |
 | `/collaborations` | Collaborations (alias `/exchange`; `correspondence`, with `questions`, `counterarguments`, `respond/…` redirected here) |
@@ -92,7 +97,7 @@ frontend/
       gate/                PassphraseGate (Members' Library / Unfinished Archive)
       layout/              RootLayout, RoomChrome, RoomIndexOverlay, ShellFooter
       editorial/           EntryList, FeaturedEntry, Markdown, EmptyState
-      features/            GraphSvg (Red Thread drawing), GenealogyTree (branching lineage)
+      features/            ThreadOrnament (empty Visuals room strand)
       pageturn/            PageTurnStage, gesture (finger-driven turn maths), curl/ (WebGL page curl)
       reading/             ReadingView overlay + ResponseComposer
       ui/                  Reveal, ChunkBoundary
@@ -103,7 +108,7 @@ frontend/
       allEntries.ts        Raw arrays in one order, for selectors + generator
       titles.ts            GENERATED title index (npm run titles)
       index.ts             Aggregation + selectors
-      graph.ts, links.ts   Relationship graph shared by every feature
+      graph.ts, links.ts   Relationship graph shared by Index, Collections, connections
       validate.ts          Structural + relationship validation
     lib/
       exchangeRules.ts     Submission rules, shared by browser and server
@@ -111,7 +116,7 @@ frontend/
       exchangeStatus.ts    Availability probe
       owner.ts, members.ts Tab-scoped passphrase latches
       format, prefs, capabilities, easing
-    pages/                 room, foyer, about, genealogy, red-thread, index,
+    pages/                 room, foyer, about, visuals, index,
                            unfinished, exchange, books, cabinet, NotFoundPage
     styles/                tokens, global, shell, entrance, pageturn, reading,
                            rooms, ambient, catalogue, features, exchange, fonts
@@ -141,6 +146,8 @@ Scaffold a draft stub (no words are invented for you):
 ```sh
 cd frontend
 npm run new-entry -- essays "On Slow Reading"          # draft in essays.ts
+npm run new-entry -- podcast "Episode One"             # draft with an audio field
+npm run new-entry -- visuals "A Study in Pink"         # draft with a media[] field
 npm run new-entry -- --concept "Slowness"              # concept stub
 npm run new-entry -- books "…" --status published       # when it should show
 ```
@@ -172,13 +179,34 @@ After any hand edit, run `npm run titles` (or just `npm run build`, which runs
 it first) so the shell's title index stays in step — `npm test` fails if it
 has drifted.
 
+Podcast episodes use `type: 'podcast'`, `room: 'podcast'`, and optional
+`audio` (public path or `http(s)` URL), `duration` and `episode` fields; the
+reading view renders the audio player when `audio` is set.
+
+Visual works use `type: 'visual'`, `room: 'visuals'`, and a `media` array of
+images and videos:
+
+```ts
+media: [
+  { kind: 'image', src: '/media/still.jpg', alt: 'Description', caption: 'Optional' },
+  { kind: 'video', src: '/media/clip.mp4', poster: '/media/poster.jpg', caption: 'Optional' },
+],
+```
+
+`/visuals` shows a gallery card for each published work; opening one shows
+every image and video in the reading view. Put local media under
+`frontend/public/` (for example `frontend/public/media/…` → `/media/…`).
+Validation warns when a published episode has no audio or a published visual
+work has no media, and rejects unsafe media URLs.
+
 Concepts live in `content/entries/concepts.ts`. `related` and `connections` are
-the only source for Intellectual Genealogy, The Red Thread, the Index and the
-reading view's connections block — and a ref that points at an id which does
-not exist is a **validation error**, caught at dev load and by `npm test`.
+the only source for the Index, Collections and the reading view's connections
+block — and a ref that points at an id which does not exist is a **validation
+error**, caught at dev load and by `npm test`.
 
 Reading time is computed from the body (~220 wpm) unless `readingTime` is
-supplied. Prev/next links follow date order within the room.
+supplied (podcast episodes with audio use their `duration` instead). Prev/next
+links follow date order within the room.
 
 ---
 
@@ -255,8 +283,9 @@ deploy — see above.
   `barbie:theme` preference; an inline script in `index.html` applies it before
   first paint, and `theme-color` follows. Until you choose, the OS preference
   wins.
-- The shell announces every arrival through a polite live region; the relationship
-  drawings are `aria-hidden` and every connection is also listed as real text.
+- The shell announces every arrival through a polite live region; the empty-room
+  strand ornament is `aria-hidden`, and every relationship connection is also
+  listed as real text.
 - Two tab-scoped passphrase gates (Members' Library, Unfinished Archive).
   Passphrases come from `VITE_MEMBER_PASSPHRASE` / `VITE_OWNER_PASSPHRASE` at
   build time — never from source. Unset, both gates fail closed and say so.

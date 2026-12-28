@@ -5,10 +5,12 @@ import { disciplineOfBody } from './entries/disciplineOfBody.ts';
 import { essays } from './entries/essays.ts';
 import { library } from './entries/library.ts';
 import { notes } from './entries/notes.ts';
+import { podcast } from './entries/podcast.ts';
 import { privateStudy } from './entries/privateStudy.ts';
 import { questions } from './entries/questions.ts';
 import { studyOfSelf } from './entries/studyOfSelf.ts';
 import { unfinished } from './entries/unfinished.ts';
+import { visuals } from './entries/visuals.ts';
 import type { ArchiveItem, Concept } from './types.ts';
 
 /**
@@ -31,6 +33,8 @@ export const allArchiveItems: readonly ArchiveItem[] = [
   ...studyOfSelf,
   ...disciplineOfBody,
   ...privateStudy,
+  ...podcast,
+  ...visuals,
   ...unfinished,
   ...questions,
 ];

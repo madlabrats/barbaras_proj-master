@@ -165,8 +165,11 @@ export function ReadingView() {
 
   const title = entry?.title ?? 'Not in the archive';
   const adjacent = roomId && entry ? getAdjacentEntries(roomId, entry.slug) : {};
-  const readingTime = entry ? getReadingTime(entry) : undefined;
+  const readingTime =
+    entry && entry.type !== 'podcast' && !entry.audio ? getReadingTime(entry) : undefined;
   const connections = entry ? neighbors(archiveGraph, entry.id) : [];
+  const hasVisualMedia = Boolean(entry?.media?.length);
+  const hasAudio = Boolean(entry?.audio?.trim());
 
   return createPortal(
     <div
@@ -223,17 +226,59 @@ export function ReadingView() {
                 {entry.summary ? <p className="reading__summary">{entry.summary}</p> : null}
                 <p className="reading__meta">
                   <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+                  {entry.episode ? <span>Episode {entry.episode}</span> : null}
+                  {entry.duration ? <span>{entry.duration}</span> : null}
                   {readingTime ? <span>{readingTime}</span> : null}
                   {entry.tags?.length ? <span>{entry.tags.join(' · ')}</span> : null}
                 </p>
               </header>
 
               <div className="reading__body">
+                {hasAudio ? (
+                  <div className="reading__audio">
+                    <audio
+                      aria-label={`Play ${entry.title}`}
+                      controls
+                      preload="metadata"
+                      src={entry.audio}
+                    />
+                  </div>
+                ) : null}
+
+                {hasVisualMedia ? (
+                  <div className="reading__gallery">
+                    {entry.media?.map((media, index) => (
+                      <figure
+                        className="reading__media"
+                        key={`${media.src}:${index}`}
+                      >
+                        {media.kind === 'image' ? (
+                          <img
+                            alt={media.alt ?? ''}
+                            loading={index === 0 ? 'eager' : 'lazy'}
+                            src={media.src}
+                          />
+                        ) : (
+                          <video
+                            aria-label={media.alt || media.caption || entry.title}
+                            controls
+                            playsInline
+                            poster={media.poster || undefined}
+                            preload="metadata"
+                            src={media.src}
+                          />
+                        )}
+                        {media.caption ? <figcaption>{media.caption}</figcaption> : null}
+                      </figure>
+                    ))}
+                  </div>
+                ) : null}
+
                 {entry.body.trim() ? (
                   <div className="prose-barbie">
                     <Markdown marginalia={entry.marginalia}>{entry.body}</Markdown>
                   </div>
-                ) : (
+                ) : hasAudio || hasVisualMedia ? null : (
                   <div className="reading__empty">
                     <EmptyState
                       message="The text of this piece has not been added to the archive yet."

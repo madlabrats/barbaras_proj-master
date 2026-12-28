@@ -14,7 +14,8 @@ function matches(haystack: string, needle: string): boolean {
 /**
  * The Index — every concept and theme in the archive, searchable, with what
  * connects to each. Reads the same catalogue and relationship data as
- * Genealogy and the Red Thread; the filter runs entirely in the browser.
+ * Collections and each piece's connections; the filter runs entirely in the
+ * browser.
  */
 export function ConceptIndexPage() {
   const [query, setQuery] = useState('');
@@ -161,7 +162,7 @@ export function ConceptIndexPage() {
         {allItems.filter((item) => !isPublished(item)).length} unfinished
       </p>
       <p className="meta mt-3 text-ink/80">
-        Every concept also appears in Intellectual Genealogy and The Red Thread.
+        Concepts connect the pieces across the archive and gather related work.
       </p>
     </div>
   );

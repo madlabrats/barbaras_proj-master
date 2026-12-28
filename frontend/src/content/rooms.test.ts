@@ -25,12 +25,10 @@ const PROTECTED_ROOMS = [
   'The Study of Self',
   'The Discipline of the Body',
   "Members' Library",
-  'Intellectual Genealogy',
-  'The Red Thread',
   'Unfinished Archive',
 ] as const;
 
-/** The public book order the brief requires (twelve rooms, no Foyer). */
+/** The public book order (twelve rooms, no Foyer). */
 const PUBLIC_BOOK_ORDER = [
   'Articles',
   'The Study of Self',
@@ -38,9 +36,9 @@ const PUBLIC_BOOK_ORDER = [
   'Creative Writing',
   'Notes',
   'Book Collections',
-  'Intellectual Genealogy',
-  'The Red Thread',
-  "Collaborations",
+  'Podcast',
+  'Visuals',
+  'Collaborations',
   "Members' Library",
   'Index',
   'About',
@@ -57,8 +55,19 @@ describe('room registry', () => {
     expect(getRoomByIndex(14)?.id).toBe('unfinished');
   });
 
-  it('keeps the seven protected room names exact', () => {
+  it('keeps the protected room names exact', () => {
     expect(rooms.map((room) => room.title)).toEqual(expect.arrayContaining([...PROTECTED_ROOMS]));
+  });
+
+  it('renames the old feature rooms to Podcast and Visuals', () => {
+    expect(getRoom('podcast')?.title).toBe('Podcast');
+    expect(getRoom('podcast')?.path).toBe('/podcast');
+    expect(getRoom('podcast')?.contentTypes).toEqual(['podcast']);
+    expect(getRoom('visuals')?.title).toBe('Visuals');
+    expect(getRoom('visuals')?.path).toBe('/visuals');
+    expect(getRoom('visuals')?.contentTypes).toEqual(['visual']);
+    expect(getRoom('genealogy' as never)).toBeUndefined();
+    expect(getRoom('red-thread' as never)).toBeUndefined();
   });
 
   it('lists public navigation in the required order', () => {
@@ -109,8 +118,11 @@ describe('room registry', () => {
     expect(getRoomByPath('/cabinet')?.id).toBe('collections');
     expect(getRoomByPath('/creative-work')?.id).toBe('creative-writing');
     expect(getRoomByPath('/theatre')?.id).toBe('creative-writing');
-    expect(getRoomByPath('/intellectual-genealogy')?.id).toBe('genealogy');
-    expect(getRoomByPath('/the-red-thread')?.id).toBe('red-thread');
+    expect(getRoomByPath('/genealogy')?.id).toBe('podcast');
+    expect(getRoomByPath('/intellectual-genealogy')?.id).toBe('podcast');
+    expect(getRoomByPath('/red-thread')?.id).toBe('visuals');
+    expect(getRoomByPath('/the-red-thread')?.id).toBe('visuals');
+    expect(getRoomByPath('/red-theory')?.id).toBe('visuals');
     expect(getRoomByPath('/book-collections')?.id).toBe('books');
   });
 
@@ -130,7 +142,9 @@ describe('normalizePath', () => {
     expect(normalizePath('/reading-chamber')).toBe('/articles');
     expect(normalizePath('/essays')).toBe('/articles');
     expect(normalizePath('/theatre')).toBe('/creative-writing');
-    expect(normalizePath('/the-red-thread')).toBe('/red-thread');
+    expect(normalizePath('/the-red-thread')).toBe('/visuals');
+    expect(normalizePath('/genealogy')).toBe('/podcast');
+    expect(normalizePath('/intellectual-genealogy')).toBe('/podcast');
   });
 
   it('strips trailing slashes and keeps the root', () => {
@@ -215,7 +229,8 @@ describe('pathForSlug / roomHoldsEntries', () => {
 
   it('knows which rooms open a reading view', () => {
     expect(roomHoldsEntries(getRoom('essays'))).toBe(true);
-    expect(roomHoldsEntries(getRoom('genealogy'))).toBe(false);
+    expect(roomHoldsEntries(getRoom('podcast'))).toBe(true);
+    expect(roomHoldsEntries(getRoom('visuals'))).toBe(true);
     expect(roomHoldsEntries(getRoom('index'))).toBe(false);
     expect(roomHoldsEntries(undefined)).toBe(false);
   });
@@ -228,7 +243,11 @@ describe('aliasRoutePairs', () => {
     expect(pairs).toContainEqual({ alias: '/essays', to: '/articles' });
     expect(pairs).toContainEqual({ alias: '/exchange', to: '/collaborations' });
     expect(pairs).toContainEqual({ alias: '/theatre', to: '/creative-writing' });
-    expect(pairs).toContainEqual({ alias: '/intellectual-genealogy', to: '/genealogy' });
+    expect(pairs).toContainEqual({ alias: '/genealogy', to: '/podcast' });
+    expect(pairs).toContainEqual({ alias: '/intellectual-genealogy', to: '/podcast' });
+    expect(pairs).toContainEqual({ alias: '/red-thread', to: '/visuals' });
+    expect(pairs).toContainEqual({ alias: '/the-red-thread', to: '/visuals' });
+    expect(pairs).toContainEqual({ alias: '/red-theory', to: '/visuals' });
     expect(pairs.length).toBe(
       rooms.reduce((total, room) => total + room.aliases.length, 0),
     );
@@ -244,9 +263,9 @@ describe('adjacentRoomPath', () => {
     expect(adjacentRoomPath('discipline-of-the-body', 1)).toBe('/creative-writing');
     expect(adjacentRoomPath('creative-writing', 1)).toBe('/notes');
     expect(adjacentRoomPath('notes', 1)).toBe('/books');
-    expect(adjacentRoomPath('books', 1)).toBe('/genealogy'); /* skips nav-hidden collections */
-    expect(adjacentRoomPath('genealogy', 1)).toBe('/red-thread');
-    expect(adjacentRoomPath('red-thread', 1)).toBe('/collaborations');
+    expect(adjacentRoomPath('books', 1)).toBe('/podcast'); /* skips nav-hidden collections */
+    expect(adjacentRoomPath('podcast', 1)).toBe('/visuals');
+    expect(adjacentRoomPath('visuals', 1)).toBe('/collaborations');
     expect(adjacentRoomPath('exchange', 1)).toBe('/members-library');
     expect(adjacentRoomPath('private-study', 1)).toBe('/index');
     expect(adjacentRoomPath('index', 1)).toBe('/about');
@@ -266,7 +285,7 @@ describe('roomDistance / flipsFor', () => {
     expect(roomDistance('foyer', 'essays')).toBe(1);
     expect(roomDistance('foyer', 'about')).toBe(13);
     expect(roomDistance('about', 'foyer')).toBe(13);
-    expect(roomDistance('genealogy', 'red-thread')).toBe(1);
+    expect(roomDistance('podcast', 'visuals')).toBe(1);
   });
 
   it('caps the number of leaves turned', () => {

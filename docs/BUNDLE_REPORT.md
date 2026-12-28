@@ -233,6 +233,30 @@ Notes:
   the deleted pages.
 - Whole-site JS is slightly smaller (three screen chunks gone).
 
+## Update — Podcast / Visuals rooms (2026-12-28)
+
+Stage 10 renames the two former feature rooms to **Podcast** and **Visuals**.
+The old relationship drawings and their chunks/tests/CSS were removed
+(`GenealogyPage`, `RedThreadPage`, `GraphSvg`, `GenealogyTree`, `ThreadSky`,
+`threadGeometry`); `VisualsPage` is its own lazy chunk (3.22 kB / 1.44 kB gz)
+and Podcast uses the existing `RoomPage` / `ReadingView` chunks. The reading
+view adds audio and image/video gallery markup, and `titleLookup.ts` keeps
+draft titles out of the shell's title/announcement path.
+
+| Measure | Current build |
+| --- | ---: |
+| Entry JS (`index-*.js`) | 335.75 kB / 106.43 kB gz |
+| CSS (`index-*.css`) | 100.66 kB / 18.21 kB gz |
+| **First paint (JS + CSS)** | **436.41 kB / 124.64 kB gz** |
+| `VisualsPage-*.js` (lazy) | 3.22 kB / 1.44 kB gz |
+| `ReadingView-*.js` (lazy) | 175.07 kB / 52.94 kB gz |
+| Assets | 25 JS chunks + 1 CSS file |
+
+Lint, **245/245** tests across 14 files, and the production build pass on this
+tree. Browser verification (routes/aliases, temporary podcast/visual fixtures,
+media metadata, responsive, theme, entrance/page-turn) is recorded in
+`progress.md`.
+
 ## Open items
 
 - CSS is still one file (101.95 kB / 18.06 kB gz today; 99.57 kB at the

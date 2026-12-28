@@ -53,12 +53,12 @@
   --room-paper: #f4f0e4;
 }
 
-.room[data-room='genealogy'],
+.room[data-room='podcast'],
 .room[data-room='index'] {
   --room-paper: #f2f1e8;
 }
 
-.room[data-room='red-thread'],
+.room[data-room='visuals'],
 .room[data-room='exchange'],
 .room[data-room='unfinished'] {
   --room-paper: #f7f0ee;

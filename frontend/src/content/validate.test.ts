@@ -135,6 +135,28 @@ describe('validateItems', () => {
     );
   });
 
+  it('flags a non-array media field and media without alt text', () => {
+    const visual = item({
+      id: 'visual-one',
+      slug: 'visual-one',
+      room: 'visuals',
+      type: 'visual',
+      media: 'not-an-array' as never,
+    });
+    expect(messages([visual])).toContain('media must be an array');
+    expect(
+      messages([
+        item({
+          id: 'visual-two',
+          slug: 'visual-two',
+          room: 'visuals',
+          type: 'visual',
+          media: [{ kind: 'image', src: '/media/a.png' }],
+        }),
+      ]),
+    ).toContain('media[0] image is missing alt text');
+  });
+
   it('flags a duplicate slug inside one room as an error', () => {
     const issue = only([item(), item({ id: 'other', title: 'Other', date: '2026-02-01' })]);
     expect(issue).toMatchObject({
@@ -303,6 +325,84 @@ describe('validateItems', () => {
     const issues = validateItems([item({ slug: 'Bad Slug', title: '', date: 'nope' })]);
     expect(issues).toHaveLength(3);
     expect(issues.every((issue) => issue.ref === 'essays/Bad Slug')).toBe(true);
+  });
+
+  it('accepts a podcast episode with audio and a visual work with images and video', () => {
+    const podcast = item({
+      id: 'episode-one',
+      slug: 'episode-one',
+      room: 'podcast',
+      type: 'podcast',
+      audio: '/media/episode-one.mp3',
+      duration: '42 min',
+      episode: 1,
+    });
+    const visual = item({
+      id: 'visual-one',
+      slug: 'visual-one',
+      room: 'visuals',
+      type: 'visual',
+      media: [
+        { kind: 'image', src: '/media/still.jpg', alt: 'A still from the work.' },
+        {
+          kind: 'video',
+          src: 'https://example.com/film.mp4',
+          poster: '/media/poster.jpg',
+          caption: 'The film.',
+        },
+      ],
+    });
+    expect(validateItems([podcast, visual])).toEqual([]);
+  });
+
+  it('flags malformed and unsafe podcast/visual media', () => {
+    const podcast = item({
+      id: 'episode-one',
+      slug: 'episode-one',
+      room: 'podcast',
+      type: 'podcast',
+      audio: 'javascript:alert(1)',
+    });
+    expect(messages([podcast])).toContain('audio must be a site path or http(s) URL');
+
+    const visual = item({
+      id: 'visual-one',
+      slug: 'visual-one',
+      room: 'visuals',
+      type: 'visual',
+      media: [
+        { kind: 'animation' as never, src: '/media/a.png', alt: 'A' },
+        { kind: 'image', src: '', alt: 'B' },
+        { kind: 'image', src: '//evil.test/a.png', alt: 'C' },
+      ],
+    });
+    const issues = messages([visual]);
+    expect(issues).toContain('media[0] has unknown kind "animation" (expected image or video)');
+    expect(issues).toContain('media[1] is missing a src');
+    expect(issues).toContain('media[2] src must be a site path or http(s) URL');
+  });
+
+  it('warns when published podcast/visual entries are missing their media', () => {
+    const podcast = item({
+      id: 'episode-one',
+      slug: 'episode-one',
+      room: 'podcast',
+      type: 'podcast',
+      audio: '',
+    });
+    expect(messages([podcast])).toContain('published podcast episode has no audio yet');
+
+    const visual = item({
+      id: 'visual-one',
+      slug: 'visual-one',
+      room: 'visuals',
+      type: 'visual',
+      media: [],
+    });
+    expect(messages([visual])).toContain('published visual work has no media yet');
+    expect(
+      messages([item({ ...podcast, status: 'draft' }), item({ ...visual, status: 'draft' })]),
+    ).toEqual([]);
   });
 });
 

@@ -2,7 +2,7 @@
 
 ## Project Transformation: The Reading Salon -> BARBIE
 
-**Status:** Stage 1 (redesign foundations) complete. Stage 2 (protected rooms, unified content model, relationship features, The Exchange) complete. Stage 3 (dressing: ambient ornament, Marginalia, Cabinet drawers, Books shelf with filters) complete. Stage 4 (WebGL page curl; sound removed) complete. Stage 5 (light editorial palette, room renames, members gate, per-piece feedback) complete. Stage 6 (build-time title index, entry scaffolder) complete. Stage 7 (finger-driven curl, book-board entrance, dark mode, public book order) complete. Stage 8 (curl entrance, one-page Collaborations, chrome/room thinning, GenealogyTree, mailto fallbacks) complete. Stage 9 (entrance star, Red Thread night sky, Genealogy hover/focus, centre-scroll fix, owner email/password + Reader/Author view) complete. Stage 9b (cover focus fix, star/sky test coverage) complete. Final audit complete (env-only API host and passphrases, navigation verified). Post-Stage-9b verification 2026-12-10: lint / 242 tests / build green. **Blocked on the author:** real content, credential values, and any production API endpoint.
+**Status:** Stage 1 (redesign foundations) complete. Stage 2 (protected rooms, unified content model, relationship features, The Exchange) complete. Stage 3 (dressing: ambient ornament, Marginalia, Cabinet drawers, Books shelf with filters) complete. Stage 4 (WebGL page curl; sound removed) complete. Stage 5 (light editorial palette, room renames, members gate, per-piece feedback) complete. Stage 6 (build-time title index, entry scaffolder) complete. Stage 7 (finger-driven curl, book-board entrance, dark mode, public book order) complete. Stage 8 (curl entrance, one-page Collaborations, chrome/room thinning, GenealogyTree, mailto fallbacks) complete. Stage 9 (entrance star, Red Thread night sky, Genealogy hover/focus, centre-scroll fix, owner email/password + Reader/Author view) complete. Stage 9b (cover focus fix, star/sky test coverage) complete. Stage 10 (Podcast/Visuals rooms, podcast audio + visual media, draft-title fix) complete. Verification 2026-12-28: lint / 245 tests (14 files) / production build green; browser audit against `vite preview` passed. **Blocked on the author:** real content, credential values, any production API endpoint, and deployment/Vercel credentials for live verification.
 
 ---
 
@@ -985,12 +985,74 @@ the new changes (directive §5: test new changes only).
   Exchange API host decision, physical touch/laptop pass (§2 of the
   checklist).
 
+### 2026-12-28 — Stage 10: Podcast / Visuals rename + media rooms
+
+**Rename assumption (reported to the author):** the repository never
+contained a room named *Red Theory*. Its only red room was *The Red Thread*,
+so *Red Theory → Visuals* was applied to *The Red Thread*; `/red-theory` is
+also accepted as an alias of `/visuals`. *Intellectual Genealogy → Podcast*.
+
+- [x] **Room registry / routing** — replaced room ids `genealogy` →
+  `podcast` and `red-thread` → `visuals`; canonical `/podcast` and `/visuals`;
+  aliases `/genealogy`, `/intellectual-genealogy` → `/podcast` and
+  `/red-thread`, `/the-red-thread`, `/red-theory` → `/visuals`; old room and
+  reading-view URLs redirect. Navigation, Foyer, Index copy, page-turn order
+  and CSS room selectors updated; no old ids remain outside aliases/history.
+- [x] **Podcast** — new `entries/podcast.ts`, type `podcast` with optional
+  `audio`, `duration`, `episode`; room renders the standard list + reading
+  view; reading view shows an accessible audio player when `audio` is set and
+  suppresses reading time in favour of duration; list/featured metadata shows
+  episode and duration.
+- [x] **Visuals** — new `entries/visuals.ts`, type `visual` with `media[]`
+  (`kind: 'image' | 'video'`, `src`, `alt?`, `caption?`, `poster?`); new
+  `VisualsPage` gallery (first image or video poster, media counts) with
+  `Outlet` reading view rendering every image/video with controls, poster and
+  caption; empty room keeps the decorative `ThreadOrnament`. Removed the
+  now-unused genealogy/Red Thread graph components and their dead CSS/tests.
+- [x] **Authoring + validation** — `new-entry` scaffolds podcast/visual
+  drafts; `validate.ts` accepts the new types and validates `audio`,
+  `duration`, `episode`, `media` kind/src/alt/caption/poster (rejecting
+  non-site/non-http(s) URLs), warning on published episode without audio or
+  visual work without media, and image without alt.
+- [x] **Publishing bug found and fixed** — a draft filed in an ordinary room
+  leaked its title into `document.title` and the live region at its room URL
+  because the title hook used the unfiltered title index. Added
+  `readableTitleRecord()` (used by `useRouteDocumentTitle`) so ordinary rooms
+  only resolve published titles while `/unfinished` still resolves any
+  unfinished piece; covered by `titleLookup.test.ts`.
+- [x] **Dark theme reading sheet** — restored dark-mode overrides for the
+  reading overlay (surface, bar, summary, meta, media captions, marginalia,
+  responses) which previously kept a light paper gradient under light text.
+- [x] **Config** — `render.yaml` deploy branch corrected from `master` to
+  `main` (matching the repository's production branch).
+- [x] **Tests** — 245 tests across 14 files (rename/aliases, new types and
+  media validation, draft title lookup); lint and production build green.
+- [x] **Browser verification** (headless Chromium against `vite preview`,
+  temporary fixtures removed afterwards):
+  - routes and aliases: `/podcast`, `/visuals` and every old URL redirect;
+    titles, room `data-room`, navigation/TOC labels correct; no console errors
+    beyond the expected 502 from the unstarted Exchange API
+  - publishing: published podcast/visual entries list and open; drafts hidden
+    from lists and from room reading URLs; podcast audio controls and metadata
+    load; Visuals gallery preview + reading-view image/video controls, poster
+    and caption render and media metadata loads; `data-entry-slug` present
+  - responsive desktop 1440×900, tablet 820×1180, mobile 375×812: no
+    horizontal overflow on Foyer/Podcast/Visuals/readings
+  - light/dark toggle on reading + dark-mode contrast check; entrance
+    star → session entry; ArrowRight page turn from `/podcast` to `/visuals`;
+    reduced motion state
+- [ ] **Deployment / live verification** — no Vercel token/CLI/`.env` or
+  authenticated GitHub CLI found in this environment; push/deploy/live checks
+  attempted in the handoff and reported in the final message.
+- [ ] **Author input still open** — real content (UIs are verified with
+  temporary fixtures only), credentials, API host choice.
+
 ---
 
 ## Remaining Work
 
 - [ ] **Publish real content.** Every array under `src/content/entries/` is
-  intentionally empty (11 files); every room shows a labelled empty state.
+  intentionally empty (12 item files); every room shows a labelled empty state.
   Add only original work — `npm run new-entry -- <room> "Title"` scaffolds a
   draft stub in the right file. `npm test` will catch a dangling `related[]`
   ref or a drifted title index.
@@ -1014,8 +1076,8 @@ the new changes (directive §5: test new changes only).
   at build time by `npm run titles` (Stage 6; see the log above).
 - [x] **Stage 3 dressing**: done — ambient ornament in all fifteen rooms,
   Marginalia, Cabinet drawers, Books shelf with filters (see the Stage 3 log
-  above). Genealogy, Red Thread, Index, Unfinished Archive and Collections
-  were already done earlier.
+  above). Index, Unfinished Archive and Collections were already done
+  earlier; Podcast and Visuals replaced the former feature rooms in Stage 10.
 - [x] Optional authoring polish: featured flag, summaries, tags, and
   reading-time overrides per entry — already on `ArchiveItem` and the
   `new-entry` stub; no further code needed until content exists.
@@ -1150,3 +1212,6 @@ paragraphs were replaced with short labelled lines in Stage 7 —
 | 2026-12-10 | Owner signs in with email + password (`VITE_OWNER_EMAIL` / `VITE_OWNER_PASSWORD`); passphrase remains fallback | Approved |
 | 2026-12-10 | Unlocked owner switches Reader/Author view in chrome; same design; no public registration, no CMS | Approved |
 | 2026-12-10 | Centre touch no longer claims `touch-action` / rasterise until horizontal lock; edge claim preserved | Done |
+| 2026-12-28 | Intellectual Genealogy → **Podcast**; The Red Thread → **Visuals** (no *Red Theory* room existed; `/red-theory` added as alias) | Done, assumption reported |
+| 2026-12-28 | Podcast episodes carry optional `audio`/`duration`/`episode`; Visuals works carry `media[]` images/video; old URLs redirect | Done |
+| 2026-12-28 | Draft titles never resolve at ordinary room URLs; only `/unfinished` exposes unfinished titles | Done |

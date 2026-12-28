@@ -3,8 +3,8 @@ import { pathForRoom, pathForSlug } from './rooms';
 
 /**
  * Where a graph node lives on the site. Items open their reading view;
- * concepts land on their anchor in the Index. Used by Genealogy, the Red
- * Thread and the Index so every link to a node behaves the same way.
+ * concepts land on their anchor in the Index. Used by the Index and the
+ * reading view's connections so every link to a node behaves the same way.
  */
 export function pathForNode(node: GraphNode): string | null {
   if (node.kind === 'item') {

@@ -13,7 +13,7 @@ Dev-only dependencies: `vitest` + `jsdom`. Config: `frontend/vitest.config.ts`
 (separate from `vite.config.ts`, so the production build never loads the
 runner). CI runs `npm test` between lint and build.
 
-**242 tests across 14 files.**
+**245 tests across 14 files.**
 
 ### `src/content/validate.test.ts` — content model validation
 
@@ -41,6 +41,12 @@ runner). CI runs `npm test` between lint and build.
 - [x] Marginalia: non-array → error; note missing `anchor` / `note` → error;
   anchor absent from `body` → error; anchor in several blocks → warning;
   same anchor twice in one item → warning
+- [x] Podcast episode with audio and visual work with image + video pass
+  validation
+- [x] Malformed/unsafe `audio` and `media` (unknown kind, missing/unsafe src,
+  non-array media, missing image alt) are flagged
+- [x] Published podcast without audio / visual without media warn; drafts do
+  not
 
 ### `src/content/index.test.ts` — selectors
 
@@ -61,7 +67,10 @@ runner). CI runs `npm test` between lint and build.
 
 - [x] Fifteen rooms, unique ids, contiguous indexes 0–14; Foyer at 0, Books at
   6, Collections at 7, Unfinished Archive at 14
-- [x] The seven protected room names appear exactly
+- [x] The protected room names appear exactly
+- [x] Intellectual Genealogy → **Podcast** (`/podcast`, `podcast` type) and
+  The Red Thread → **Visuals** (`/visuals`, `visual` type); old room ids are
+  gone and `/red-theory` resolves to `/visuals`
 - [x] **Public book order** (`publicRooms()`): the twelve rooms in the brief's
   order; Collections is `navHidden` and the Books room is titled
   "Book Collections"
@@ -160,6 +169,12 @@ runner). CI runs `npm test` between lint and build.
 - [x] Lookup is keyed by room + slug and by id; unknown slug/id → `undefined`
 - [x] Records are sorted by id so regeneration is byte-stable
 
+### `src/content/titleLookup.test.ts` — readable titles
+
+- [x] Published piece resolves at its room URL
+- [x] Draft title never leaks at an ordinary room URL
+- [x] Any unfinished piece resolves through `/unfinished`
+
 ### `src/lib/exchangeRules.test.ts` — The Exchange rules
 
 - [x] Valid public response → no issues; correspondence needs no target
@@ -225,15 +240,6 @@ runner). CI runs `npm test` between lint and build.
   under reduced motion, without WebGL
 - [x] Reduced motion parks the star at rest (`data-star-phase="rest"`,
   `data-motion="reduced"`)
-
-### `src/components/features/ThreadSky.test.ts` — night-sky geometry
-
-- [x] One star per graph node, every position inside the viewBox padding
-- [x] Positions are deterministic — the same graph yields the same sky
-- [x] Star ids stay attached to their stars
-- [x] Empty sky → empty path; otherwise one `M`… polyline through every
-  star in stable id order (a single thread, no second subpath)
-- [x] Repeated calls produce byte-identical path data
 
 ---
 
@@ -317,14 +323,19 @@ Checked at 1280×800 and 390×844, plus `prefers-reduced-motion: reduce`.
 - [ ] **Respond to this piece** (published pieces only) expands the form under
   Responses; **Hide the form** collapses it; drafts carry no form
 
-### Relationship features
+### Podcast, Visuals and relationship features
 
-- [ ] Intellectual Genealogy: drawing plus the concept list; anchors land at
-  `#concept-<slug>`; every link resolves; hovering or keyboard-focusing a
-  node highlights it and its connected branches (gold, not crimson)
-- [ ] The Red Thread: star-filled night sky with **one** crimson thread that
-  draws itself through the constellation; every connection still listed as
-  real text links below; empty catalogue shows the drifting strand ornament
+- [ ] `/podcast`: published episodes list with date, episode number and
+  duration; opening one shows the reading view with an audio player when
+  `audio` is set; drafts do not appear or resolve at `/podcast/<slug>`
+- [ ] `/visuals`: published visual works show gallery cards with the first
+  image or video poster and media counts; opening one shows every image and
+  video (controls, poster, captions) in the reading view; drafts stay hidden
+- [ ] Empty Visuals shows the drifting strand ornament (`aria-hidden`);
+  empty Podcast shows its labelled empty state
+- [ ] Old URLs redirect, including reading views: `/genealogy` and
+  `/intellectual-genealogy` → `/podcast`; `/red-thread`, `/the-red-thread`
+  and `/red-theory` → `/visuals`
 - [ ] Index: search filters concepts and pieces; scope chips toggle; theme
   counts; anchors land correctly
 - [ ] Unfinished Archive: drafts only, each opening at `/unfinished/<slug>`
@@ -341,8 +352,8 @@ Checked at 1280×800 and 390×844, plus `prefers-reduced-motion: reduce`.
   public readers); Author's View sets `html[data-author-view='author']`;
   lock resets to Reader
 - [ ] Members' Library shows its passphrase gate until opened
-- [ ] With an empty catalogue, each feature shows its labelled empty state and
-  no graph is drawn
+- [ ] With an empty catalogue, each room shows its labelled empty state and
+  no gallery cards or drawings are rendered
 
 ### Dressing — ornament, shelf, cabinet, marginalia
 
@@ -394,11 +405,12 @@ Checked at 1280×800 and 390×844, plus `prefers-reduced-motion: reduce`.
 ### Content
 
 - [ ] Each empty room shows its labelled empty state; no piece counts printed
-- [ ] Empty Red Thread carries the drifting strand ornament; empty Genealogy
-  shows its empty state (no tree with nothing to draw)
+- [ ] Empty Visuals carries the drifting strand ornament; empty Podcast shows
+  its labelled empty state
 - [ ] With fixtures in place: featured card, recent list, date-descending order,
   computed reading time, Markdown rendering, prev/next adjacency,
-  `ResponseComposer` expands under Responses, GenealogyTree draws branches
+  `ResponseComposer` expands under Responses, podcast audio metadata loads,
+  Visuals images/video load with posters and captions
 - [ ] `npm run new-entry -- <room> "Title"` writes a draft stub with a TODO
   marker, regenerates `titles.ts` in the same run, and refuses a duplicate id
   or unknown room with exit 1 (`--dry-run` changes nothing)
