@@ -1,0 +1,345 @@
+/* =============================================================================
+   Room theming — accents, surfaces and ornaments.
+
+   The accent for the active room is declared in content/rooms.ts and applied
+   as `--room-accent` on `.shell` by the stage; the rules here only consume it
+   so a room can be re-skinned without touching component markup.
+   ============================================================================= */
+
+.room {
+  position: relative;
+}
+
+/* faint light falling from the top of every room */
+.room::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% -8%, color-mix(in srgb, var(--room-accent) 9%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(255, 253, 246, 0.85), transparent 32%);
+  opacity: 0.9;
+}
+
+.room > * {
+  position: relative;
+}
+
+/* room-specific paper tints (kept subtle — the reading surface stays ivory) */
+.room[data-room='essays'] {
+  --room-paper: #f3f1e6;
+}
+
+.room[data-room='notes'] {
+  --room-paper: #f6efe9;
+}
+
+.room[data-room='creative-writing'] {
+  --room-paper: #f7eeea;
+}
+
+.room[data-room='books'] {
+  --room-paper: #f5f0e2;
+}
+
+.room[data-room='collections'] {
+  --room-paper: #f6f0f1;
+}
+
+.room[data-room='study-of-self'],
+.room[data-room='discipline-of-the-body'],
+.room[data-room='private-study'] {
+  --room-paper: #f4f0e4;
+}
+
+.room[data-room='genealogy'],
+.room[data-room='index'] {
+  --room-paper: #f2f1e8;
+}
+
+.room[data-room='red-thread'],
+.room[data-room='exchange'],
+.room[data-room='unfinished'] {
+  --room-paper: #f7f0ee;
+}
+
+.room[data-room='foyer'],
+.room[data-room='about'] {
+  --room-paper: var(--c-paper);
+}
+
+/* accent rules, chips and link underlines used across every room */
+.room a:focus-visible,
+.room-index a:focus-visible {
+  outline: 2px solid var(--room-accent);
+  outline-offset: 3px;
+}
+
+.room__rule {
+  height: 1px;
+  margin: clamp(1.5rem, 4vh, 3rem) 0;
+  border: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--room-accent) 55%, transparent) 22%,
+    color-mix(in srgb, var(--room-accent) 85%, transparent) 50%,
+    color-mix(in srgb, var(--room-accent) 55%, transparent) 78%,
+    transparent
+  );
+}
+
+.room__ornament {
+  display: block;
+  margin: 0 auto;
+  color: color-mix(in srgb, var(--room-accent) 75%, #6b1b2a);
+  font-size: 0.85rem;
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   Room index — the lobby list of every room in the book
+   --------------------------------------------------------------------------- */
+
+.room-index {
+  display: grid;
+  gap: clamp(0.9rem, 2.2vh, 1.6rem);
+  max-width: 46rem;
+  margin: 0 auto;
+  animation: room-index-in var(--dur-base) var(--ease-ui) both;
+}
+
+@keyframes room-index-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.room-index__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.4rem 1rem;
+  padding: clamp(0.9rem, 2.4vh, 1.4rem) clamp(0.9rem, 2vw, 1.4rem);
+  border: 1px solid color-mix(in srgb, var(--room-accent) 26%, var(--c-muted));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--room-accent) 5%, var(--c-paper));
+  color: var(--c-ink);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-ui),
+    transform var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui);
+}
+
+.room-index__item:hover,
+.room-index__item:focus-visible {
+  border-color: color-mix(in srgb, var(--room-accent) 70%, var(--c-muted));
+  background: color-mix(in srgb, var(--room-accent) 11%, var(--c-paper));
+  transform: translateY(-2px);
+}
+
+.room-index__number {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--room-accent) 80%, var(--c-ink));
+}
+
+.room-index__body {
+  display: block;
+  min-width: 0;
+}
+
+.room-index__title {
+  display: block;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.room-index__meta {
+  display: block;
+  margin: 0.3rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--c-ink-soft);
+}
+
+.room-index__mark {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--room-accent) 85%, var(--c-ink));
+  transition: transform var(--dur-fast) var(--ease-ui);
+}
+
+.room-index__item:hover .room-index__mark {
+  transform: translateX(4px);
+}
+
+@media (max-width: 560px) {
+  .room-index__item {
+    grid-template-columns: auto 1fr;
+  }
+
+  .room-index__mark {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Room index overlay — the table of contents opened from the room chrome
+   --------------------------------------------------------------------------- */
+
+.toc {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(246, 240, 227, 0.97);
+  backdrop-filter: blur(10px);
+  animation: toc-in var(--dur-base) var(--ease-ui) both;
+}
+
+.toc[data-state='closing'] {
+  animation: toc-out var(--dur-fast) var(--ease-ui) both;
+}
+
+@keyframes toc-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toc-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.toc__head {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+  min-height: var(--shell-header);
+  padding: 0.35rem clamp(0.65rem, 2vw, 1.5rem);
+  border-bottom: 1px solid var(--room-line);
+}
+
+.toc__kicker {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--room-accent);
+}
+
+.toc__title {
+  margin-right: auto;
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-ink);
+}
+
+.toc__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 0.7rem;
+  border: 1px solid var(--room-line);
+  background: rgba(255, 253, 246, 0.7);
+  color: var(--room-fg-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui);
+}
+
+.toc__close:hover,
+.toc__close:focus-visible {
+  color: var(--c-ivory);
+  background: var(--room-accent);
+  border-color: var(--room-accent);
+}
+
+.toc__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1.5rem, 5vh, 3rem) clamp(1rem, 4vw, 3rem) clamp(3rem, 8vh, 5rem);
+}
+
+.toc__note {
+  max-width: 46rem;
+  margin: 0 auto 1.5rem;
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  line-height: 1.7;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--room-fg-muted);
+}
+
+.toc .room-index__item[aria-current='page'] {
+  border-color: var(--room-accent);
+  background: color-mix(in srgb, var(--room-accent) 16%, var(--c-paper));
+}
+
+/* -----------------------------------------------------------------------------
+   Reveal — fade + rise on first scroll into view (components/ui/Reveal).
+
+   CSS only: one IntersectionObserver toggles `data-shown`, no animation
+   library. Reduced motion (OS or the in-app toggle) shows content at once.
+   -------------------------------------------------------------------------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.6s ease-out,
+    transform 0.6s ease-out;
+}
+
+.reveal[data-shown='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+html[data-motion='reduced'] .reveal {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}

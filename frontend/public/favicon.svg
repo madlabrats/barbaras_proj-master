@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="BARBIE">
+  <rect width="64" height="64" rx="6" fill="#f6f0e3" />
+  <rect x="6.5" y="6.5" width="51" height="51" rx="3" fill="none" stroke="#a5823c" stroke-opacity=".55" />
+  <text
+    x="32"
+    y="43"
+    text-anchor="middle"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="32"
+    fill="#e5187c"
+  >B</text>
+</svg>

@@ -1,0 +1,256 @@
+/* =============================================================================
+   Page-turn engine — full-screen page curl.
+
+   The bend itself is drawn by the WebGL sheet (`canvas.pt__gl`, mounted by
+   the curl chunk only for the length of a turn). This stylesheet holds the
+   stage frame, the crossfade fallback leaf, the prev/next arrows and the
+   input lock while a turn is in flight.
+
+   Touch: the whole stage is the drag surface (edge/corner lock thresholds
+   live in gesture.ts). Arrow hit targets are padded well past the glyph so
+   tablets can tap them reliably.
+   ============================================================================= */
+
+.pt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Vertical pans scroll the room; horizontal intent is ours. Once a turn
+     gesture locks, [data-drag='1'] upgrades to `none` so the browser cannot
+     steal the finger mid-peel. The pointerdown handler also sets the inline
+     style immediately — the attribute alone waits a React render. */
+  touch-action: pan-y;
+}
+
+.pt[data-drag='1'] {
+  touch-action: none;
+  /* Kill selection and image-drag ghosts while the sheet is under a finger. */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pt[data-drag='1'],
+  .pt[data-drag='1'] a,
+  .pt[data-drag='1'] button {
+    cursor: grabbing;
+  }
+
+  /* Hovering a page border before pressing: the grab target is live. */
+  .pt[data-zone='edge'],
+  .pt[data-zone='corner'] {
+    cursor: grab;
+  }
+
+  .pt[data-zone='edge'][data-drag='1'],
+  .pt[data-zone='corner'][data-drag='1'] {
+    cursor: grabbing;
+  }
+}
+
+.pt:focus-visible {
+  outline: 2px solid var(--c-gold);
+  outline-offset: -4px;
+}
+
+.pt__layer {
+  position: absolute;
+  inset: 0;
+}
+
+.pt__layer--under {
+  z-index: 1;
+}
+
+/* The crossfade fallback: the outgoing room fades off the incoming one. */
+.pt__layer--leaf {
+  z-index: 3;
+  pointer-events: none;
+  animation: pt-leaf-fade 180ms linear both;
+}
+
+@keyframes pt-leaf-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.pt[data-motion='reduced'] .pt__layer--leaf {
+  animation-duration: 140ms;
+}
+
+.pt__face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--room-bg);
+}
+
+/* --- the WebGL sheet ------------------------------------------------------ */
+
+canvas.pt__gl {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: block;
+  width: 100dvw;
+  height: 100dvh;
+  pointer-events: none;
+  transition: opacity 120ms linear;
+}
+
+canvas.pt__gl--fade {
+  opacity: 0;
+}
+
+/* While a turn is preparing or in flight nothing on the page takes input;
+   browser back/forward still lands and simply cancels the sheet. */
+body[data-turning='1'] .shell {
+  pointer-events: none;
+}
+
+/* --- prev / next arrows ---------------------------------------------------
+   The glyph stays small; the hit target is padded to a comfortable
+   touch size (and then some) so tablets do not miss the edge arrows. */
+
+.pt__turn {
+  position: absolute;
+  top: 50%;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  min-width: var(--tap);
+  height: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-gold);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1;
+  opacity: 0.5;
+  cursor: pointer;
+  transform: translateY(-50%);
+  /* Expand the tap region well past the 44px box without moving the glyph. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity var(--dur-fast) var(--ease-ui),
+    transform var(--dur-fast) var(--ease-ui);
+}
+
+.pt__turn::before {
+  content: '';
+  position: absolute;
+  /* 28px bleed on every side → ~100px tall target on phones/tablets. */
+  inset: -28px -20px;
+}
+
+.pt__turn--prev {
+  left: clamp(0.15rem, 0.8vw, 0.6rem);
+}
+
+.pt__turn--next {
+  right: clamp(0.15rem, 0.8vw, 0.6rem);
+}
+
+@media (pointer: coarse) {
+  .pt__turn {
+    opacity: 0.65;
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+  }
+
+  .pt__turn::before {
+    inset: -36px -28px;
+  }
+}
+
+.pt__turn:hover,
+.pt__turn:focus-visible {
+  opacity: 1;
+}
+
+.pt__turn:hover {
+  transform: translateY(-50%) scale(1.12);
+}
+
+.pt__turn:focus-visible {
+  outline: 2px solid var(--c-gold);
+  outline-offset: -4px;
+}
+
+.pt__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--c-paper);
+  color: var(--c-ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+/* --- a route chunk that failed to arrive ---------------------------------- */
+
+.chunk-boundary {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.6rem;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: clamp(1.5rem, 6vw, 4rem);
+  background: var(--c-paper);
+  color: var(--c-ink);
+}
+
+.chunk-boundary__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
+  font-weight: 500;
+}
+
+.chunk-boundary__note {
+  max-width: 42ch;
+  color: var(--c-ink-soft);
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.chunk-boundary__action {
+  min-height: var(--tap);
+  margin-top: 0.4rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--c-ink) 35%, transparent);
+  background: transparent;
+  color: var(--c-ink);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.chunk-boundary__action:hover {
+  background: color-mix(in srgb, var(--c-ink) 7%, transparent);
+}
+
+.chunk-boundary__action:focus-visible {
+  outline: 2px solid var(--c-gold);
+  outline-offset: 2px;
+}
+
+/* the moderation console's own loading line (outside the book, no stage) */
+.chunk-pending {
+  padding: clamp(1.5rem, 5vw, 3rem);
+  color: var(--room-fg-muted);
+}

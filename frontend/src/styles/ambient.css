@@ -1,0 +1,145 @@
+/* =============================================================================
+   Ambient ornament — the quiet layer behind every room's content.
+
+   Each room registers an ornament in content/rooms.ts (`ornament`), and the
+   room frame renders it as an `aria-hidden`, pointer-events-free layer:
+
+       <div class="room__ambient" data-ornament="lamplight" />
+
+   Everything here is a still, low-contrast tint: a wash of the room's accent
+   and a hairline of gold. Nothing moves, nothing carries information, and
+   nothing competes with the text in front of it.
+   ============================================================================= */
+
+.room > .room__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* a shared wash: light falling on the page from above */
+.room__ambient::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 66% 42% at 50% -8%,
+      color-mix(in srgb, var(--room-accent) 10%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(180deg, rgba(255, 253, 246, 0.7), transparent 38%);
+}
+
+.room__ambient[data-ornament='lamplight']::after,
+.room__ambient[data-ornament='window']::after,
+.room__ambient[data-ornament='shelf']::after,
+.room__ambient[data-ornament='ledger']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+}
+
+/* lamplight: one warm pool, centred */
+.room__ambient[data-ornament='lamplight']::after {
+  background: radial-gradient(
+    ellipse 52% 34% at 50% 0%,
+    color-mix(in srgb, var(--c-gold) 14%, transparent),
+    transparent 74%
+  );
+}
+
+/* window: a tall pane drawn in hairlines down the right edge */
+.room__ambient[data-ornament='window']::after {
+  right: 7%;
+  left: auto;
+  width: min(26%, 21rem);
+  border-inline: 1px solid color-mix(in srgb, var(--room-accent) 16%, transparent);
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 9rem,
+    color-mix(in srgb, var(--room-accent) 14%, transparent) 9rem calc(9rem + 1px)
+  );
+}
+
+/* curtain: two soft folds at the edges */
+.room__ambient[data-ornament='curtain']::after {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--room-accent) 9%, transparent),
+      transparent 22%
+    ),
+    linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--room-accent) 9%, transparent),
+      transparent 22%
+    );
+}
+
+/* shelf: three brass rules where the shelves would be */
+.room__ambient[data-ornament='shelf']::after {
+  background:
+    linear-gradient(180deg, transparent calc(34% - 1px), var(--c-gold) 34%, transparent calc(34% + 1px)),
+    linear-gradient(180deg, transparent calc(64% - 1px), var(--c-gold) 64%, transparent calc(64% + 1px)),
+    linear-gradient(180deg, transparent calc(94% - 1px), var(--c-gold) 94%, transparent calc(94% + 1px));
+  background-size: 74% 100%;
+  background-position: 8% 0;
+  background-repeat: no-repeat;
+  opacity: 0.22;
+}
+
+/* glass: one diagonal reflection across the page */
+.room__ambient[data-ornament='glass']::after {
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    color-mix(in srgb, var(--c-gold) 12%, transparent) 46%,
+    transparent 58%
+  );
+}
+
+/* paper: two leaves pinned up, drawn as pale rectangles */
+.room__ambient[data-ornament='paper']::after {
+  background:
+    linear-gradient(0deg, rgba(255, 253, 246, 0.9), rgba(255, 253, 246, 0.9)) 8% 14% /
+      clamp(6rem, 12vw, 10rem) clamp(8rem, 16vw, 13rem) no-repeat,
+    linear-gradient(0deg, rgba(255, 253, 246, 0.7), rgba(255, 253, 246, 0.7)) 76% 24% /
+      clamp(5rem, 10vw, 9rem) clamp(7rem, 14vw, 12rem) no-repeat;
+  opacity: 0.7;
+}
+
+/* thread: the line itself, drawn once across the room */
+.room__ambient[data-ornament='thread']::after {
+  left: -12%;
+  top: 34%;
+  width: 124%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--room-accent) 45%, transparent) 22%,
+    color-mix(in srgb, var(--room-accent) 60%, transparent) 55%,
+    transparent 88%
+  );
+  transform: rotate(6deg);
+}
+
+/* ledger: a margin rule and faint horizontal lines */
+.room__ambient[data-ornament='ledger']::after {
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 8.5rem,
+      color-mix(in srgb, var(--room-accent) 24%, transparent) 8.5rem calc(8.5rem + 1px),
+      transparent calc(8.5rem + 1px)
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 2.3rem,
+      color-mix(in srgb, var(--room-accent) 7%, transparent) 2.3rem calc(2.3rem + 1px)
+    );
+}

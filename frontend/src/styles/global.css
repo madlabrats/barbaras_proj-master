@@ -1,0 +1,372 @@
+@import './fonts.css';
+@import './tokens.css';
+@import 'tailwindcss';
+@import './shell.css';
+@import './entrance.css';
+@import './pageturn.css';
+@import './rooms.css';
+@import './ambient.css';
+@import './reading.css';
+@import './features.css';
+@import './exchange.css';
+@import './catalogue.css';
+
+@theme {
+  --color-void: var(--c-void);
+  --color-night: var(--c-night);
+  --color-oxblood: var(--c-oxblood);
+  --color-wine: var(--c-wine);
+  --color-burgundy: var(--c-burgundy);
+  --color-crimson: var(--c-crimson);
+  --color-pink: var(--c-pink);
+  --color-rose: var(--c-dusty-rose);
+  --color-blue: var(--c-blue);
+  --color-deep-blue: var(--c-deep-blue);
+  --color-ivory: var(--c-ivory);
+  --color-parchment: var(--c-parchment);
+  --color-paper: var(--c-paper);
+  --color-gold: var(--c-gold);
+  --color-gold-soft: var(--c-gold-soft);
+  --color-gold-dim: var(--c-gold-dim);
+  --color-ink: var(--c-ink);
+  --color-ink-soft: var(--c-ink-soft);
+  --color-muted: var(--c-muted);
+  --color-wood: var(--c-wood);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-ui: var(--font-ui);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* The page itself never scrolls: rooms own their own reading surfaces. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: var(--c-ivory);
+  color: var(--c-ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+blockquote {
+  font-family: var(--font-display);
+  font-weight: 500;
+  margin: 0;
+}
+
+p,
+figure {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+}
+
+::selection {
+  background: rgba(229, 24, 124, 0.18);
+  color: var(--c-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-dusty-rose);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.kicker {
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--room-accent);
+}
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Small mono and list links are easy to leave under the 24 px target floor;
+   pad them out without moving the line they sit on. */
+[aria-label='Breadcrumb'] a,
+.concept-group__links a,
+.thread-row__links a {
+  display: inline-block;
+  padding-block: 0.4rem;
+}
+
+.empty-state {
+  border: 1px solid var(--room-line);
+  background: color-mix(in srgb, var(--c-paper) 78%, var(--room-accent) 6%);
+  padding: clamp(1.5rem, 5vw, 4rem);
+}
+
+.empty-state__rule {
+  display: block;
+  width: 2.5rem;
+  height: 1px;
+  background: var(--c-gold);
+}
+
+.empty-state--paper {
+  border-color: rgba(107, 31, 51, 0.16);
+  background: linear-gradient(135deg, rgba(255, 253, 246, 0.9), rgba(239, 231, 214, 0.6));
+}
+
+.entry-row {
+  transition: color 220ms ease, border-color 220ms ease, transform 220ms ease;
+}
+
+.entry-row:hover {
+  border-color: color-mix(in srgb, var(--room-accent) 55%, transparent);
+}
+
+.entry-row:hover .entry-row__title {
+  color: var(--room-accent);
+}
+
+.entry-row:hover .entry-row__arrow {
+  transform: translateX(4px);
+  color: var(--room-accent);
+}
+
+.entry-row__arrow {
+  transition: transform 220ms ease, color 220ms ease;
+}
+
+.prose-barbie {
+  font-family: var(--font-body);
+  color: var(--c-ink);
+  font-size: calc(clamp(1.05rem, 1.2vw, 1.2rem) * var(--reading-scale));
+  line-height: 1.82;
+}
+
+.prose-barbie > * + * {
+  margin-top: 1.35em;
+}
+
+.prose-barbie h2 {
+  margin-top: 2.5em;
+  font-family: var(--font-display);
+  font-size: calc(clamp(1.65rem, 3vw, 2.3rem) * var(--reading-scale));
+  line-height: 1.18;
+  color: var(--c-wine);
+}
+
+.prose-barbie h3 {
+  margin-top: 2.1em;
+  font-family: var(--font-display);
+  font-size: calc(clamp(1.28rem, 2.2vw, 1.6rem) * var(--reading-scale));
+  line-height: 1.25;
+  color: var(--c-wine);
+}
+
+.prose-barbie > p:first-of-type::first-letter {
+  float: left;
+  padding: 0.06em 0.12em 0 0;
+  font-family: var(--font-display);
+  font-size: 4.2em;
+  line-height: 0.78;
+  color: var(--c-wine);
+}
+
+.prose-barbie blockquote {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--c-gold-dim);
+  font-family: var(--font-body);
+  font-size: 1.12em;
+  font-style: italic;
+  color: var(--c-wine);
+}
+
+.prose-barbie a {
+  text-decoration: underline;
+  text-decoration-color: var(--c-gold-dim);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+.prose-barbie a:hover {
+  color: var(--c-wine);
+  text-decoration-color: var(--c-wine);
+}
+
+.prose-barbie ul,
+.prose-barbie ol {
+  padding-left: 1.4em;
+}
+
+.prose-barbie li + li {
+  margin-top: 0.5em;
+}
+
+.prose-barbie hr {
+  height: 1px;
+  margin: 2.6em 0;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--c-gold-dim), transparent);
+}
+
+.prose-barbie img {
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(74, 22, 34, 0.18);
+}
+
+.prose-barbie figure {
+  margin: 2em 0;
+}
+
+.prose-barbie figcaption {
+  margin-top: 0.7em;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--c-ink-soft);
+  text-align: center;
+}
+
+.prose-barbie code {
+  padding: 0.1em 0.32em;
+  border: 1px solid rgba(74, 22, 34, 0.12);
+  background: rgba(74, 22, 34, 0.05);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.prose-barbie pre {
+  overflow-x: auto;
+  padding: 1.2em;
+  border: 1px solid rgba(74, 22, 34, 0.14);
+  background: rgba(74, 22, 34, 0.04);
+}
+
+.prose-barbie pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.prose-barbie table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+.prose-barbie th,
+.prose-barbie td {
+  padding: 0.6em 0.8em;
+  border-bottom: 1px solid rgba(74, 22, 34, 0.14);
+  text-align: left;
+}
+
+.prose-barbie th {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-wine);
+}
+
+/* ---------------------------------------------------------------------------
+   Motion preference: honour the OS setting and the in-app toggle
+   (html[data-motion="reduced"|"full"] is written by useMotionPreference).
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion='full']) *,
+  html:not([data-motion='full']) *::before,
+  html:not([data-motion='full']) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Pause decorative animation while the tab is hidden. */
+html[data-hidden='true'] *,
+html[data-hidden='true'] *::before,
+html[data-hidden='true'] *::after {
+  animation-play-state: paused !important;
+}
+
+/* Crossfades the brief asks for explicitly: they must still run when motion
+   is reduced, so they opt out of the blanket 0.01ms clamp above. */
+html[data-motion='reduced'] .entrance[data-stage='opening'],
+html[data-motion='reduced'] .entrance[data-stage='done'],
+html[data-motion='reduced'] .reading,
+html[data-motion='reduced'] .room-index {
+  animation-duration: var(--dur-base) !important;
+  animation-iteration-count: 1 !important;
+}
