@@ -1041,14 +1041,18 @@ also accepted as an alias of `/visuals`. *Intellectual Genealogy → Podcast*.
   - light/dark toggle on reading + dark-mode contrast check; entrance
     star → session entry; ArrowRight page turn from `/podcast` to `/visuals`;
     reduced motion state
-- [x] **Deployment / live verification** — `main` at `d9daf13` is deployed to
-  production at https://the-reading-salon-nine.vercel.app via
-  `vercel deploy --prod` (project `the-reading-salon`, team `madlabrats`).
-  Verified: test suite (245) / lint / build green; live bundle carries the
-  Stage 10 rooms; `/podcast`, `/visuals`, `/articles`, `/unfinished`,
-  `/members-library` respond 200; `/genealogy` resolves to Podcast and
-  `/red-thread` to Visuals; gates fail closed with credentials unset; headless
-  Chromium reports no page errors.
+- [x] **Deployment / live verification** — production at
+  https://the-reading-salon-nine.vercel.app serves the archive built from Git
+  (project `the-reading-salon`, team `madlabrats`). Initially deployed with
+  `vercel deploy --prod` from `frontend/`; the next push exposed that the
+  Vercel project's Root Directory was `.`, so the Git build produced a 404.
+  Fixed the project Root Directory to `frontend` (framework Vite, `npm ci` /
+  `npm run build` / output `dist`), restored the alias, and redeployed commit
+  `eae0931` from Git. Verified: test suite (245) / lint / build green; live
+  bundle carries the Stage 10 rooms; `/podcast`, `/visuals`, `/articles`,
+  `/unfinished`, `/members-library` respond 200; `/genealogy` resolves to
+  Podcast and `/red-thread` to Visuals; gates fail closed with credentials
+  unset; headless Chromium reports no page errors at desktop routes.
 - [ ] Note from live check (not yet actioned): `frontend/vercel.json` sets no
   `Cache-Control` headers, so hashed `/assets/*` are served
   `max-age=0, must-revalidate` (Vercel CDN still caches them). `render.yaml`
@@ -1225,3 +1229,4 @@ paragraphs were replaced with short labelled lines in Stage 7 —
 | 2026-12-28 | Intellectual Genealogy → **Podcast**; The Red Thread → **Visuals** (no *Red Theory* room existed; `/red-theory` added as alias) | Done, assumption reported |
 | 2026-12-28 | Podcast episodes carry optional `audio`/`duration`/`episode`; Visuals works carry `media[]` images/video; old URLs redirect | Done |
 | 2026-12-28 | Draft titles never resolve at ordinary room URLs; only `/unfinished` exposes unfinished titles | Done |
+| 2026-12-28 | Vercel Root Directory fixed `.` → `frontend` (Vite: `npm ci`, `npm run build`, `dist`); Git pushes auto-deploy to https://the-reading-salon-nine.vercel.app | Done |
