@@ -1041,9 +1041,19 @@ also accepted as an alias of `/visuals`. *Intellectual Genealogy → Podcast*.
   - light/dark toggle on reading + dark-mode contrast check; entrance
     star → session entry; ArrowRight page turn from `/podcast` to `/visuals`;
     reduced motion state
-- [ ] **Deployment / live verification** — no Vercel token/CLI/`.env` or
-  authenticated GitHub CLI found in this environment; push/deploy/live checks
-  attempted in the handoff and reported in the final message.
+- [x] **Deployment / live verification** — `main` at `d9daf13` is deployed to
+  production at https://the-reading-salon-nine.vercel.app via
+  `vercel deploy --prod` (project `the-reading-salon`, team `madlabrats`).
+  Verified: test suite (245) / lint / build green; live bundle carries the
+  Stage 10 rooms; `/podcast`, `/visuals`, `/articles`, `/unfinished`,
+  `/members-library` respond 200; `/genealogy` resolves to Podcast and
+  `/red-thread` to Visuals; gates fail closed with credentials unset; headless
+  Chromium reports no page errors.
+- [ ] Note from live check (not yet actioned): `frontend/vercel.json` sets no
+  `Cache-Control` headers, so hashed `/assets/*` are served
+  `max-age=0, must-revalidate` (Vercel CDN still caches them). `render.yaml`
+  already sets immutable asset caching; mirror it in `vercel.json` if Vercel
+  remains the host.
 - [ ] **Author input still open** — real content (UIs are verified with
   temporary fixtures only), credentials, API host choice.
 
