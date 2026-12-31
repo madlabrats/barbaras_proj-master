@@ -6,31 +6,10 @@ import type { CurlSession } from '../pageturn/curl';
 type CurlModule = typeof import('../pageturn/curl');
 
 type Stage = 'idle' | 'opening' | 'curling' | 'done';
-/**
- * Life of the golden star: it appears beside the subtitle, introduces it,
- * dims away, then returns brighter — blinking and bouncing — before drifting
- * to the page-flip corner, where it keeps bouncing and blinking.
- */
-type StarPhase =
-  | 'hidden'
-  | 'intro'
-  | 'dim'
-  | 'gone'
-  | 'bright'
-  | 'travel'
-  | 'rest';
 
 const OPEN_MS = 1100;
 const FAST_OPEN_MS = 520;
 const REDUCED_OPEN_MS = 280;
-
-const INTRO_DELAY_MS = 520;
-const SUBTITLE_HOLD_MS = 720;
-const HOLD_MS = 860;
-const DIM_MS = 460;
-const GONE_MS = 240;
-const POP_MS = 540;
-const TRAVEL_MS = 900;
 
 /**
  * The clone is a brand-new node, so entrance CSS animations would replay
@@ -38,84 +17,6 @@ const TRAVEL_MS = 900;
  */
 function freezeCoverClone(clone: HTMLElement) {
   clone.setAttribute('data-motion', 'reduced');
-}
-
-function easeInOut(t: number): number {
-  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-}
-
-function animateValue(
-  from: number,
-  to: number,
-  durationMs: number,
-  ease: (t: number) => number,
-  apply: (value: number) => void,
-): Promise<void> {
-  return new Promise((resolve) => {
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = durationMs <= 0 ? 1 : Math.min(1, (now - start) / durationMs);
-      apply(from + (to - from) * ease(t));
-      if (t < 1) requestAnimationFrame(tick);
-      else resolve();
-    };
-    requestAnimationFrame(tick);
-  });
-}
-
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-}
-
-type StarPoint = { x: number; y: number };
-
-type Journey = {
-  /** Where the star appears — clear of the wordmark and the subtitle. */
-  intro: StarPoint;
-  /** Quadratic control point: keeps the whole path clear of the text. */
-  control: StarPoint;
-  /** The page-flip corner, where the star rests. */
-  rest: StarPoint;
-};
-
-/**
- * The star never crosses the lettering: it starts beside (or beneath) the
- * subtitle and the path only ever moves away from the text — down the right
- * side, or right along the clear band under the subtitle.
- */
-function measureJourney(root: HTMLElement, subtitle: HTMLElement): Journey {
-  const r = root.getBoundingClientRect();
-  const s = subtitle.getBoundingClientRect();
-  const inset = Math.max(36, Math.min(r.width, r.height) * 0.055);
-  /* The star's box, mirrored from `.entrance__star` in entrance.css. */
-  const size = 44;
-  /* Far enough in that the star sits inside the double gold rail, never
-     straddling it. */
-  const gap = Math.max(40, Math.round(inset * 0.6));
-  const rest = { x: r.width - size - gap, y: r.height - size - gap };
-
-  /* Rest just above the bottom-right corner scroll rather than on it: the
-     flourish carries its own small star at the elbow, and two stars side by
-     side would read as a duplicate. */
-  const flourish = root.querySelector<HTMLElement>('.entrance__flourish--br');
-  if (flourish) {
-    const f = flourish.getBoundingClientRect();
-    const above = f.top - r.top - size - 14;
-    const floor = s.bottom - r.top + 40; /* never up into the subtitle's band */
-    if (above > floor) rest.y = above;
-  }
-
-  const sideX = s.right - r.left + 30;
-  if (sideX + size + 12 < r.width && s.height > 0) {
-    /* Beside the subtitle: x never enters its span, y only descends. */
-    const intro = { x: sideX, y: s.top - r.top + s.height / 2 };
-    return { intro, control: { x: intro.x, y: rest.y }, rest };
-  }
-  /* Narrow cover: beneath the subtitle, in the clear band under the text. */
-  const intro = { x: r.width / 2, y: s.bottom - r.top + 34 };
-  return { intro, control: { x: rest.x, y: intro.y }, rest };
 }
 
 /**
@@ -172,28 +73,23 @@ function CornerFlourish({ position }: { position: 'tl' | 'tr' | 'bl' | 'br' }) {
 /**
  * The entrance: a full-screen luxury fur cover carrying the pink BARBIE
  * wordmark (perfectly still), the subtitle beneath it, ornate gold borders
- * around the edges, irregular leopard-print corner decorations, and ONE
- * luminous golden star — the only invitation.
+ * around the edges, irregular leopard-print corner decorations, and one
+ * Enter control — the only invitation.
  *
  * The fur is deep burgundy-wine in dark mode and blush-pink in light mode,
  * generated from layered CSS strand patterns so it stays photographic,
  * tactile and crisp at every size.
  *
- * The star appears beside the subtitle and introduces it, dims away, then
- * returns brighter — blinking and bouncing — and drifts to the page-flip
- * corner, where it keeps gently bouncing and blinking. Tapping it lifts the
- * cover with the archive's own page-curl. Reduced motion, or a browser
- * without WebGL, falls back to the book board swinging open.
+ * Tapping Enter lifts the cover with the archive's own page-curl. Escape
+ * enters immediately. Reduced motion, or a browser without WebGL, falls
+ * back to the book board swinging open.
  */
 export function EntranceCover({ onEnter }: { onEnter: () => void }) {
   const reduced = useReducedMotionPref();
   const [stage, setStage] = useState<Stage>('idle');
   const [fast, setFast] = useState(false);
-  const [starPhase, setStarPhase] = useState<StarPhase>('hidden');
-  const [subtitleShown, setSubtitleShown] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const starRef = useRef<HTMLButtonElement>(null);
-  const subtitleRef = useRef<HTMLParagraphElement>(null);
+  const enterRef = useRef<HTMLButtonElement>(null);
   const busyRef = useRef(false);
   const sessionRef = useRef<CurlSession | null>(null);
   const curlRef = useRef<Promise<CurlModule> | null>(null);
@@ -204,99 +100,6 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
     curlRef.current = import('../pageturn/curl');
     void curlRef.current.then((curl) => curl.warmCaptureFonts());
   }, [reduced]);
-
-  /* --- the star's life ----------------------------------------------------- */
-
-  useEffect(() => {
-    if (stage !== 'idle') return undefined;
-    let cancelled = false;
-
-    const place = (point: StarPoint) => {
-      const star = starRef.current;
-      if (!star) return;
-      star.style.left = `${point.x}px`;
-      star.style.top = `${point.y}px`;
-    };
-
-    const run = async () => {
-      const root = rootRef.current;
-      const subtitle = subtitleRef.current;
-      if (!root || !subtitle || cancelled) return;
-
-      const path = measureJourney(root, subtitle);
-
-      if (reduced) {
-        place(path.rest);
-        if (!cancelled) {
-          setSubtitleShown(true);
-          setStarPhase('rest');
-        }
-        return;
-      }
-
-      /* The cover settles, then the star sets out beside the subtitle. */
-      await wait(INTRO_DELAY_MS);
-      if (cancelled) {
-        return;
-      }
-
-      place(path.intro);
-      setStarPhase('intro');
-
-      /* The star introduces the subtitle… */
-      await wait(SUBTITLE_HOLD_MS);
-      if (cancelled) {
-        return;
-      }
-      setSubtitleShown(true);
-
-      /* …holds while it is read, then dims and disappears… */
-      await wait(HOLD_MS);
-      if (cancelled) {
-        return;
-      }
-      setStarPhase('dim');
-      await wait(DIM_MS);
-      if (cancelled) {
-        return;
-      }
-      setStarPhase('gone');
-      await wait(GONE_MS);
-      if (cancelled) {
-        return;
-      }
-
-      /* …and returns brighter, blinking and bouncing… */
-      setStarPhase('bright');
-      await wait(POP_MS);
-      if (cancelled) {
-        return;
-      }
-
-      /* …then drifts along a clear path down to the page-flip corner. */
-      setStarPhase('travel');
-      const { intro, control, rest } = path;
-      await animateValue(0, 1, TRAVEL_MS, easeInOut, (t) => {
-        const star = starRef.current;
-        if (!star) return;
-        const u = 1 - t;
-        star.style.left = `${u * u * intro.x + 2 * u * t * control.x + t * t * rest.x}px`;
-        star.style.top = `${u * u * intro.y + 2 * u * t * control.y + t * t * rest.y}px`;
-      });
-      if (cancelled) {
-        return;
-      }
-
-      place(path.rest);
-      setStarPhase('rest');
-    };
-
-    void run();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [stage, reduced]);
 
   /* --- the book-board fallback -------------------------------------------- */
 
@@ -372,9 +175,6 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
     (isFast: boolean) => {
       if (busyRef.current) return;
       busyRef.current = true;
-      /* Whatever beat the star is on, the cover is captured with its
-         subtitle in place — the sheet must never peel away half-written. */
-      setSubtitleShown(true);
 
       if (reduced) {
         openBoard(isFast);
@@ -398,10 +198,10 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
         enterFast();
         return;
       }
-      /* The cover holds one control: keep focus on the star while open. */
+      /* The cover holds one control: keep focus on Enter while open. */
       if (event.key === 'Tab' && stage === 'idle') {
         event.preventDefault();
-        starRef.current?.focus();
+        enterRef.current?.focus();
       }
     },
     [enterFast, stage],
@@ -415,8 +215,6 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
       data-fast={fast ? '1' : undefined}
       data-motion={reduced ? 'reduced' : 'full'}
       data-stage={stage}
-      data-star-phase={starPhase}
-      data-subtitle={subtitleShown ? 'shown' : undefined}
       inert={stage === 'idle' ? undefined : true}
       onKeyDown={handleKeyDown}
       ref={rootRef}
@@ -428,7 +226,7 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
 
         {/* Fantasy gold borders: a tiled filigree rail along each edge, with
             an acanthus scroll at every corner. Edges only — the centre stays
-            uncluttered for the wordmark and the star. */}
+            uncluttered for the wordmark and Enter. */}
         <span aria-hidden="true" className="entrance__rail entrance__rail--top" />
         <span aria-hidden="true" className="entrance__rail entrance__rail--bottom" />
         <span aria-hidden="true" className="entrance__rail entrance__rail--left" />
@@ -454,34 +252,26 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
           <p aria-hidden="true" className="entrance__wordmark">
             {site.masthead}
           </p>
-          <p aria-hidden="true" className="entrance__subtitle" ref={subtitleRef}>
+          <p aria-hidden="true" className="entrance__subtitle">
             {site.subtitle}
           </p>
           <span aria-hidden="true" className="entrance__rule" />
         </div>
 
-        {/* The single invitation: one luminous star that introduces the
-            subtitle, dims away, returns brighter — blinking and bouncing —
-            and rests at the page-flip corner doing the same. Tap → page curl.
+        {/* The single invitation: Enter. Tap → page curl.
             autoFocus puts focus here the moment the dialog opens, so Escape
             works before the first Tab (the keydown handler lives on the
             cover, not the document). */}
         <button
           aria-label="Enter the archive"
           autoFocus
-          className="entrance__star"
-          data-phase={starPhase}
+          className="entrance__enter"
           disabled={stage !== 'idle'}
           onClick={enter}
-          ref={starRef}
+          ref={enterRef}
           type="button"
         >
-          <svg aria-hidden="true" className="entrance__star-glyph" viewBox="0 0 24 24">
-            <path
-              d="M12 0.8 Q13.1 10.9 23.2 12 Q13.1 13.1 12 23.2 Q10.9 13.1 0.8 12 Q10.9 10.9 12 0.8 Z"
-              fill="currentColor"
-            />
-          </svg>
+          Enter
         </button>
       </div>
     </div>
