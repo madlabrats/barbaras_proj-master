@@ -8,10 +8,10 @@ import { setMotionPref } from '../../lib/prefs';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /* ---------------------------------------------------------------------------
-   The cover holds exactly one control — the Enter button. It must take focus
-   the moment the dialog opens (so Escape works before the first Tab) and
-   both Escape and a tap must start the page-flip, in reduced motion without
-   touching WebGL.
+   The cover holds exactly one control — the page-curl corner. It must take
+   focus the moment the dialog opens (so Escape works before the first Tab)
+   and both Escape and a tap must start the page-flip, in reduced motion
+   without touching WebGL.
    --------------------------------------------------------------------------- */
 
 let container: HTMLDivElement;
@@ -22,9 +22,9 @@ function renderCover(onEnter: () => void): HTMLButtonElement {
     root = createRoot(container);
     root.render(createElement(EntranceCover, { onEnter }));
   });
-  const enter = container.querySelector<HTMLButtonElement>('button[aria-label="Enter the archive"]');
-  if (!enter) throw new Error('Enter button not rendered');
-  return enter;
+  const curl = container.querySelector<HTMLButtonElement>('button[aria-label="Turn the page and enter the archive"]');
+  if (!curl) throw new Error('page-curl corner not rendered');
+  return curl;
 }
 
 function pressKey(target: Element, key: string): void {
@@ -49,32 +49,32 @@ afterEach(() => {
 });
 
 describe('EntranceCover', () => {
-  it('renders Enter as the only control — no star', () => {
-    const enter = renderCover(() => {});
+  it('renders the page-curl corner as the only control — no star', () => {
+    renderCover(() => {});
     const buttons = container.querySelectorAll('button');
     expect(buttons).toHaveLength(1);
-    expect(enter.textContent).toBe('Enter');
+    expect(container.textContent).not.toMatch(/\bEnter\b/i);
     expect(container.textContent).not.toMatch(/\bstar\b/i);
   });
 
   it('takes focus on open so Escape works before any keystroke', () => {
-    const enter = renderCover(() => {});
-    expect(document.activeElement).toBe(enter);
+    const curl = renderCover(() => {});
+    expect(document.activeElement).toBe(curl);
   });
 
   it('opens the book on Escape', () => {
     const onEnter = vi.fn();
-    const enter = renderCover(onEnter);
-    pressKey(enter, 'Escape');
+    const curl = renderCover(onEnter);
+    pressKey(curl, 'Escape');
     const cover = container.querySelector<HTMLElement>('.entrance');
     expect(cover?.getAttribute('data-stage')).toBe('opening');
   });
 
-  it('opens the book when Enter is tapped', () => {
+  it('opens the book when the page-curl corner is tapped', () => {
     const onEnter = vi.fn();
-    const enter = renderCover(onEnter);
+    const curl = renderCover(onEnter);
     act(() => {
-      enter.click();
+      curl.click();
     });
     const cover = container.querySelector<HTMLElement>('.entrance');
     expect(cover?.getAttribute('data-stage')).toBe('opening');

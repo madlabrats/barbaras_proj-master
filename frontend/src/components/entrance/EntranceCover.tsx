@@ -89,7 +89,7 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
   const [stage, setStage] = useState<Stage>('idle');
   const [fast, setFast] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const enterRef = useRef<HTMLButtonElement>(null);
+  const curlCornerRef = useRef<HTMLButtonElement>(null);
   const busyRef = useRef(false);
   const sessionRef = useRef<CurlSession | null>(null);
   const curlRef = useRef<Promise<CurlModule> | null>(null);
@@ -198,10 +198,10 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
         enterFast();
         return;
       }
-      /* The cover holds one control: keep focus on Enter while open. */
+      /* The cover holds one control: keep focus on the page-curl corner while open. */
       if (event.key === 'Tab' && stage === 'idle') {
         event.preventDefault();
-        enterRef.current?.focus();
+        curlCornerRef.current?.focus();
       }
     },
     [enterFast, stage],
@@ -258,20 +258,21 @@ export function EntranceCover({ onEnter }: { onEnter: () => void }) {
           <span aria-hidden="true" className="entrance__rule" />
         </div>
 
-        {/* The single invitation: Enter. Tap → page curl.
-            autoFocus puts focus here the moment the dialog opens, so Escape
-            works before the first Tab (the keydown handler lives on the
-            cover, not the document). */}
+        {/* The single invitation: a small page-curl at the bottom-right
+            corner, the quiet sign that this page can be turned. Tap → page
+            curl. autoFocus puts focus here the moment the dialog opens, so
+            Escape works before the first Tab. */}
         <button
-          aria-label="Enter the archive"
+          aria-label="Turn the page and enter the archive"
           autoFocus
-          className="entrance__enter"
+          className="entrance__curl entrance__curl--br"
           disabled={stage !== 'idle'}
           onClick={enter}
-          ref={enterRef}
+          ref={curlCornerRef}
           type="button"
         >
-          Enter
+          <span aria-hidden="true" className="entrance__curl-fold" />
+          <span className="sr-only">Turn the page</span>
         </button>
       </div>
     </div>
