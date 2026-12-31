@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getOwnerView,
   isAuthorView,
-  isOwnerLoginConfigured,
   isOwnerPassphraseConfigured,
   isOwnerUnlocked,
   lockOwner,
-  loginOwner,
+  serverOwnerEmail,
   setOwnerView,
+  setServerOwnerSession,
   subscribeOwner,
   unlockOwner,
 } from './owner';
@@ -20,8 +20,10 @@ import {
 
 /**
  * The gates fail closed when the build has no passphrase, and open only for
- * an exact match when one was configured at build time. No credential is
- * hardcoded in the source — the env stubs below are test fixtures only.
+ * an exact match when one was configured at build time. The owner's real
+ * credential lives on the server: what reaches this module is only the
+ * server's verdict about this browser's cookie. No credential is hardcoded
+ * in the source — the env stubs below are test fixtures only.
  */
 
 afterEach(() => {
@@ -57,51 +59,55 @@ describe('owner gate passphrase', () => {
   });
 });
 
-describe('owner email + password login', () => {
-  it('fails closed when email or password is unset', () => {
-    vi.stubEnv('VITE_OWNER_EMAIL', '');
-    vi.stubEnv('VITE_OWNER_PASSWORD', '');
-    expect(isOwnerLoginConfigured()).toBe(false);
-    expect(loginOwner('', '')).toBe(false);
-    expect(loginOwner('owner@example.com', 'secret')).toBe(false);
+describe('owner server session latch', () => {
+  it('stays shut until the server calls this browser signed in', () => {
     expect(isOwnerUnlocked()).toBe(false);
-  });
-
-  it('requires both email and password to match', () => {
-    vi.stubEnv('VITE_OWNER_EMAIL', 'owner@example.com');
-    vi.stubEnv('VITE_OWNER_PASSWORD', 'correct-horse');
-    expect(isOwnerLoginConfigured()).toBe(true);
-    expect(loginOwner('owner@example.com', 'wrong')).toBe(false);
-    expect(loginOwner('other@example.com', 'correct-horse')).toBe(false);
+    setServerOwnerSession(false);
     expect(isOwnerUnlocked()).toBe(false);
-    expect(loginOwner('owner@example.com', 'correct-horse')).toBe(true);
+    setServerOwnerSession(true, 'owner@example.com');
     expect(isOwnerUnlocked()).toBe(true);
+    expect(serverOwnerEmail()).toBe('owner@example.com');
   });
 
-  it('trims the email but not the password', () => {
-    vi.stubEnv('VITE_OWNER_EMAIL', ' owner@example.com ');
-    vi.stubEnv('VITE_OWNER_PASSWORD', ' spaced-pass ');
-    expect(loginOwner('owner@example.com', ' spaced-pass ')).toBe(true);
+  it('leaves a passphrase unlock alone when the server says no session', () => {
+    vi.stubEnv('VITE_OWNER_PASSPHRASE', 'test-owner-phrase');
+    unlockOwner('test-owner-phrase');
+    setServerOwnerSession(false);
+    expect(isOwnerUnlocked()).toBe(true);
     lockOwner();
-    expect(loginOwner('owner@example.com', 'spaced-pass')).toBe(false);
+    expect(isOwnerUnlocked()).toBe(false);
   });
 
-  it('notifies subscribers on unlock and lock', () => {
-    vi.stubEnv('VITE_OWNER_EMAIL', 'owner@example.com');
-    vi.stubEnv('VITE_OWNER_PASSWORD', 'secret');
+  it('forgets the email the moment the session closes', () => {
+    setServerOwnerSession(true, 'owner@example.com');
+    lockOwner();
+    expect(serverOwnerEmail()).toBe('');
+    expect(isOwnerUnlocked()).toBe(false);
+  });
+
+  it('notifies subscribers when the session flips', () => {
     const seen: string[] = [];
     const off = subscribeOwner(() => seen.push('change'));
-    expect(loginOwner('owner@example.com', 'secret')).toBe(true);
+    setServerOwnerSession(true, 'owner@example.com');
     lockOwner();
     off();
     expect(seen).toEqual(['change', 'change']);
+  });
+
+  it('ignores a repeat of the answer it already has', () => {
+    setServerOwnerSession(true, 'owner@example.com');
+    let count = 0;
+    const off = subscribeOwner(() => {
+      count += 1;
+    });
+    setServerOwnerSession(true, 'owner@example.com');
+    off();
+    expect(count).toBe(0);
   });
 });
 
 describe('owner Reader / Author view', () => {
   it('stays in Reader when locked, even if a view is set', () => {
-    vi.stubEnv('VITE_OWNER_EMAIL', 'owner@example.com');
-    vi.stubEnv('VITE_OWNER_PASSWORD', 'secret');
     lockOwner();
     setOwnerView('author');
     expect(getOwnerView()).toBe('reader');
@@ -109,9 +115,7 @@ describe('owner Reader / Author view', () => {
   });
 
   it('switches views only while unlocked, and lock resets to reader', () => {
-    vi.stubEnv('VITE_OWNER_EMAIL', 'owner@example.com');
-    vi.stubEnv('VITE_OWNER_PASSWORD', 'secret');
-    expect(loginOwner('owner@example.com', 'secret')).toBe(true);
+    setServerOwnerSession(true, 'owner@example.com');
     expect(getOwnerView()).toBe('reader');
     setOwnerView('author');
     expect(getOwnerView()).toBe('author');
@@ -125,9 +129,7 @@ describe('owner Reader / Author view', () => {
   });
 
   it('notifies subscribers when the view flips', () => {
-    vi.stubEnv('VITE_OWNER_EMAIL', 'owner@example.com');
-    vi.stubEnv('VITE_OWNER_PASSWORD', 'secret');
-    loginOwner('owner@example.com', 'secret');
+    setServerOwnerSession(true, 'owner@example.com');
     let count = 0;
     const off = subscribeOwner(() => {
       count += 1;

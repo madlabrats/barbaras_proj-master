@@ -26,6 +26,10 @@ dist-ssr
 # The Exchange submissions (file-backed store)
 .exchange/
 
+# The owner record (file-backed store) — password hashes, session secret,
+# recovery-code hash. Never commit this.
+.owner/
+
 # Environment files — only the example template is committed
 .env
 .env.*

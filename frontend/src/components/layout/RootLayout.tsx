@@ -3,8 +3,9 @@ import { useLocation, useOutlet } from 'react-router-dom';
 import { preloadPath } from '../../app/preload';
 import { getRoom, normalizePath, roomKeyForPath } from '../../content/rooms';
 import { useReducedMotionPref } from '../../lib/prefs';
-import { useAuthorView } from '../../lib/ownerSession';
+import { useAuthorView, useOwnerSessionSync } from '../../lib/ownerSession';
 import { useRouteAnnouncement, useRouteDocumentTitle } from '../../app/useRouteDocumentTitle';
+import { EntranceGate } from '../entrance/EntranceGate';
 import { PageTurnStage } from '../pageturn/PageTurnStage';
 import { RoomChrome } from './RoomChrome';
 import { RoomIndexOverlay } from './RoomIndexOverlay';
@@ -21,6 +22,10 @@ export function RootLayout() {
   const reduced = useReducedMotionPref();
   const authorView = useAuthorView();
   const [indexOpen, setIndexOpen] = useState(false);
+
+  /* The server's verdict about this browser's owner cookie — one round trip
+     per load, before the chrome decides whether the view switch exists. */
+  useOwnerSessionSync();
   /* The path whose page is actually on screen. During a page curl the URL
      has already moved while the outgoing sheet is still being captured, so
      the chrome follows the stage rather than the router. */
@@ -72,26 +77,32 @@ export function RootLayout() {
   } as CSSProperties;
 
   return (
-    <div className="shell" style={shellStyle}>
-      <a className="shell__skip" href="#main-content">
-        Skip to content
-      </a>
+    /* The book keeps its cover until the reader opens it. The gate sits
+       here, inside the router, so only the rooms inherit it: the owner's
+       door and the moderation console render outside this layout and are
+       never held inert behind the entrance. */
+    <EntranceGate>
+      <div className="shell" style={shellStyle}>
+        <a className="shell__skip" href="#main-content">
+          Skip to content
+        </a>
 
-      <RoomChrome onIndex={() => setIndexOpen(true)} />
+        <RoomChrome onIndex={() => setIndexOpen(true)} />
 
-      <main className="shell__main">
-        <PageTurnStage onDisplayPath={setDisplayPath}>{outlet}</PageTurnStage>
-      </main>
+        <main className="shell__main">
+          <PageTurnStage onDisplayPath={setDisplayPath}>{outlet}</PageTurnStage>
+        </main>
 
-      <ShellFooter />
+        <ShellFooter />
 
-      <p aria-live="polite" className="shell__live" id="shell-announcement" role="status">
-        {announcement}
-      </p>
+        <p aria-live="polite" className="shell__live" id="shell-announcement" role="status">
+          {announcement}
+        </p>
 
-      {indexOpen ? (
-        <RoomIndexOverlay activeRoom={room} onClose={() => setIndexOpen(false)} />
-      ) : null}
-    </div>
+        {indexOpen ? (
+          <RoomIndexOverlay activeRoom={room} onClose={() => setIndexOpen(false)} />
+        ) : null}
+      </div>
+    </EntranceGate>
   );
 }

@@ -47,6 +47,7 @@ const load = {
   about: () => import('../pages/about/AboutPage'),
   reading: () => import('../components/reading/ReadingView'),
   admin: () => import('../pages/exchange/AdminExchangePage'),
+  ownerLogin: () => import('../pages/owner/OwnerLoginPage'),
 };
 
 const FoyerPage = lazy(() => load.foyer().then((m) => ({ default: m.FoyerPage })));
@@ -74,6 +75,7 @@ const ReadingView = lazy(() => load.reading().then((m) => ({ default: m.ReadingV
 const AdminExchangePage = lazy(() =>
   load.admin().then((m) => ({ default: m.AdminExchangePage })),
 );
+const OwnerLoginPage = lazy(() => load.ownerLogin().then((m) => ({ default: m.OwnerLoginPage })));
 
 /* --- preloading: the same loaders, keyed by where they are reached ------- */
 
@@ -206,6 +208,19 @@ const router = createBrowserRouter([
       <ChunkBoundary>
         <Suspense fallback={<p className="meta chunk-pending">Loading the console…</p>}>
           <AdminExchangePage />
+        </Suspense>
+      </ChunkBoundary>
+    ),
+  },
+  /* The owner's private door: likewise outside the shell, so a deep link
+     lands straight on the form with no entrance cover and no chrome that
+     would advertise it. It is not linked from anywhere public. */
+  {
+    path: '/owner/login',
+    element: (
+      <ChunkBoundary>
+        <Suspense fallback={<p className="meta chunk-pending">Loading…</p>}>
+          <OwnerLoginPage />
         </Suspense>
       </ChunkBoundary>
     ),

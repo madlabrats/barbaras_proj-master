@@ -9,6 +9,10 @@ import { renderTitleIndex } from './src/content/titlesSource.ts';
    Override the target with EXCHANGE_PROXY_TARGET when it lives elsewhere. */
 const apiTarget = process.env.EXCHANGE_PROXY_TARGET ?? 'http://127.0.0.1:8787';
 
+/* The owner API (npm run owner) is a second process; it must win the match
+   for `/api/owner/*` before the Exchange catches everything under `/api`. */
+const ownerTarget = process.env.OWNER_PROXY_TARGET ?? 'http://127.0.0.1:8788';
+
 const titleIndexPath = fileURLToPath(new URL('./src/content/titles.ts', import.meta.url));
 
 /**
@@ -46,10 +50,10 @@ export default defineConfig({
     /* bound to every interface so forwarded Codespace ports reach it */
     host: '0.0.0.0',
     port: 5173,
-    proxy: { '/api': apiTarget },
+    proxy: { '/api/owner': ownerTarget, '/api': apiTarget },
   },
   preview: {
     host: '0.0.0.0',
-    proxy: { '/api': apiTarget },
+    proxy: { '/api/owner': ownerTarget, '/api': apiTarget },
   },
 });

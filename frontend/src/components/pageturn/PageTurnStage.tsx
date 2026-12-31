@@ -570,21 +570,25 @@ export function PageTurnStage({
         target: null,
         originPath: viewRef.current?.pathname ?? '/',
       };
-      setDragging(true);
       /* Vertical scroll must stay natural: a centre touch never claims the
          surface, never captures the pointer, and never starts a rasterise.
-         Only an edge/corner contact (already claimed by touchstart) or a
-         mouse (no touch scroll) takes over here. Horizontal lock upgrades
-         the rest in handlePointerMove. */
+         An edge/corner touch warms the capture (so a flip is instant) but
+         still leaves the surface alone until horizontal intent is proven —
+         `touch-action: pan-y` already stops the browser from panning
+         sideways, so the turn never needs to fight a scroll. A mouse has no
+         touch scroll to protect and can claim the stage immediately. */
       if (!isCoarse || zone !== 'center') {
-        stage.style.touchAction = 'none';
-        stage.style.userSelect = 'none';
         beginWarmCapture();
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
           /* capture is a nicety; move/up still fire on the stage */
         }
+      }
+      if (!isCoarse) {
+        stage.style.touchAction = 'none';
+        stage.style.userSelect = 'none';
+        setDragging(true);
       }
     },
     [reduced, webgl, leaf],
@@ -676,6 +680,9 @@ export function PageTurnStage({
         drag.locked = true;
         drag.dir = dir;
         drag.target = target;
+        /* A centre touch only claims the surface now that horizontal intent
+           is proven — everything before this was the reader's own scroll. */
+        setDragging(true);
         /* Span from the grab point: a sweep to the opposite edge finishes
            the turn; the fold moves at roughly finger speed. Edges and
            corners use a shorter sweep so a small flick completes. */
@@ -818,34 +825,12 @@ export function PageTurnStage({
     return () => window.removeEventListener('blur', onBlur);
   }, [dragging, endDragVisual, navigate]);
 
-  /* Claim edge/corner contacts at touchstart — before the browser can begin
-     a vertical pan. `touch-action` on pointerdown is one frame late and does
-     not bind the gesture already under way; a non-passive preventDefault
-     does. Centre taps are left alone so room scrolling keeps working. */
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage || reduced || !webgl) return undefined;
-
-    const onTouchStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('a, button, input, textarea, select, [contenteditable="true"]')) {
-        return;
-      }
-      const touch = event.touches[0];
-      const zone = grabZoneFor(
-        touch.clientX,
-        touch.clientY,
-        window.innerWidth,
-        window.innerHeight,
-        true,
-      );
-      if (zone !== 'center') event.preventDefault();
-    };
-
-    stage.addEventListener('touchstart', onTouchStart, { passive: false });
-    return () => stage.removeEventListener('touchstart', onTouchStart);
-  }, [reduced, webgl]);
+  /* Edge claiming happens through `touch-action: pan-y` on the stage: the
+     browser can never pan sideways, so a horizontal drag always reaches the
+     pointer handlers, while a vertical drag always scrolls the room — the two
+     never fight over the same contact, and no contact is blocked before it
+     has shown a direction. A contact that turns vertical is cancelled by the
+     browser (pointercancel) and the gesture simply becomes a scroll. */
 
   /* Trackpad / mouse horizontal swipe: accumulate wheel deltaX and turn once
      past SWIPE_TURN_PX. Vertical-dominant wheel events are left alone so

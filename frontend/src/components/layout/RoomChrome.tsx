@@ -1,7 +1,10 @@
+import { useCallback, useState } from 'react';
 import { List, Moon, Sun, Waves } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { site } from '../../content/site';
+import { lockOwner, setServerOwnerSession } from '../../lib/owner';
 import { useOwnerSession } from '../../lib/ownerSession';
+import { logoutOwner } from '../../lib/ownerApi';
 import {
   toggleReducedMotion,
   toggleTheme,
@@ -23,6 +26,21 @@ export function RoomChrome({ onIndex }: { onIndex: () => void }) {
   const theme = useThemePref();
   const reduced = useReducedMotionPref();
   const owner = useOwnerSession();
+  const [signedOut, setSignedOut] = useState(false);
+
+  /* Leaving the archive closes the tab's latch and clears the cookie, so the
+     Reader/Author switch disappears with it. */
+  const signOut = useCallback(async () => {
+    setSignedOut(true);
+    try {
+      await logoutOwner();
+    } catch {
+      /* no endpoint here — closing the latch is still the right answer */
+    }
+    lockOwner();
+    setServerOwnerSession(false);
+    setSignedOut(false);
+  }, []);
 
   return (
     <header className="chrome">
@@ -30,7 +48,11 @@ export function RoomChrome({ onIndex }: { onIndex: () => void }) {
         <Link aria-label="BARBIE, go to the Foyer" className="chrome__brand" to="/">
           <span aria-hidden="true">BARBIE</span>
         </Link>
-        <span className="chrome__subtitle">{site.subtitle}</span>
+        {/* The persistent brand tab: "BARBIE — Mysteries of a Philosopher",
+            on every page. It is chrome, never homepage content. */}
+        <span className="chrome__subtitle" data-brand-tab="">
+          — {site.subtitle}
+        </span>
         {owner.unlocked && owner.view === 'author' ? (
           <span className="chrome__badge" data-author-badge="">
             Author
@@ -72,6 +94,22 @@ export function RoomChrome({ onIndex }: { onIndex: () => void }) {
             <span className="chrome__btn-label">
               {owner.view === 'author' ? 'Author' : 'Reader'}
             </span>
+          </button>
+        ) : null}
+
+        {owner.unlocked ? (
+          <button
+            aria-label="Sign out"
+            className="chrome__btn"
+            disabled={signedOut}
+            onClick={() => void signOut()}
+            title="Sign out"
+            type="button"
+          >
+            <span aria-hidden="true" className="chrome__btn-glyph">
+              ↩
+            </span>
+            <span className="chrome__btn-label">Sign out</span>
           </button>
         ) : null}
 

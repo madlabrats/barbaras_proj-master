@@ -91,6 +91,9 @@
   color: var(--c-dusty-rose);
 }
 
+/* The brand tab stays on every page and at every width — it is the site's
+   standing signature. On a phone it shrinks and ellipsises rather than
+   disappearing, so the top bar always reads BARBIE — Mysteries of a Philosopher. */
 .chrome__subtitle {
   min-width: 0;
   font-family: var(--font-display);
@@ -103,11 +106,10 @@
   text-overflow: ellipsis;
 }
 
-/* The subtitle lives in the header on wider screens only; on a phone the
-   brand and the controls need the room. */
 @media (max-width: 780px) {
   .chrome__subtitle {
-    display: none;
+    font-size: clamp(0.6rem, 2.6vw, 0.72rem);
+    letter-spacing: 0.03em;
   }
 }
 
@@ -317,16 +319,6 @@
   letter-spacing: 0.04em;
   line-height: 0.82;
   color: var(--c-pink);
-}
-
-.foyer__subtitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.15rem, 3.2vw, 1.85rem);
-  font-weight: 500;
-  font-style: italic;
-  letter-spacing: 0.08em;
-  color: var(--room-fg);
 }
 
 /* The archive's own line, set directly beneath the identity. */

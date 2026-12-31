@@ -15,10 +15,11 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  /* Vertical pans scroll the room; horizontal intent is ours. Once a turn
-     gesture locks, [data-drag='1'] upgrades to `none` so the browser cannot
-     steal the finger mid-peel. The pointerdown handler also sets the inline
-     style immediately — the attribute alone waits a React render. */
+  /* Vertical pans scroll the room; horizontal intent is ours — the browser
+     can never pan sideways under `pan-y`, so a horizontal drag always reaches
+     the pointer handlers. Once a turn gesture locks, [data-drag='1'] upgrades
+     to `none` (a mouse claims it on pointerdown), so a later gesture on the
+     same surface cannot start a scroll mid-peel. */
   touch-action: pan-y;
 }
 

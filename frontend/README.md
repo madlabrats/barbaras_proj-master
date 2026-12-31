@@ -16,10 +16,16 @@ cp .env.example .env   # optional — API base + gate passphrases; never commit 
 ```
 
 Build-time variables (see `.env.example`): `VITE_EXCHANGE_API_BASE` (default
-`/api/exchange`), `VITE_OWNER_EMAIL` + `VITE_OWNER_PASSWORD` (preferred owner
-login), `VITE_OWNER_PASSPHRASE` (fallback gate phrase), `VITE_MEMBER_PASSPHRASE`.
+`/api/exchange`), `VITE_OWNER_PASSPHRASE` (static fallback gate phrase for
+`/unfinished` when the owner API is unreachable), `VITE_MEMBER_PASSPHRASE`.
 Unset credentials keep the gates locked (fail closed). `EXCHANGE_ADMIN_PASSWORD`
 is for `npm run exchange` only and never enters the bundle.
+
+Owner sign-in is server-side (Stage 11), not a build-time variable: the
+email/password record lives in `.owner/owner.json` (local) or the
+`OWNER_RECORD` environment variable (serverless), provisioned with
+`npm run owner` (`setup` / `export-env`). Nothing about it is ever baked
+into the frontend bundle.
 
 ## Scripts
 
@@ -32,6 +38,7 @@ npm run preview    # Preview the production bundle
 npm run titles     # Regenerate src/content/titles.ts from the catalogue
 npm run new-entry  # Scaffold a draft stub (npm run new-entry -- --help)
 npm run exchange   # Optional: reader-submission API on :8787
+npm run owner      # Owner sign-in API + CLI on :8788 (setup|serve|status|…)
 ```
 
 ## Architecture

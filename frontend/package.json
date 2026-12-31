@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",
-    "exchange": "node scripts/exchange-server.ts"
+    "exchange": "node scripts/exchange-server.ts",
+    "owner": "tsx scripts/owner-server.ts"
   },
   "dependencies": {
     "html-to-image": "^1.11.13",
@@ -32,6 +33,7 @@
     "jsdom": "^31.0.1",
     "oxlint": "^1.69.0",
     "tailwindcss": "^4.3.2",
+    "tsx": "^4.23.18",
     "typescript": "~6.0.2",
     "vite": "^8.1.0",
     "vitest": "^5.1.2"

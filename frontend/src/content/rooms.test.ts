@@ -330,7 +330,7 @@ describe('documentTitleFor', () => {
 
   it('titles the foyer with the identity', () => {
     expect(documentTitleFor(getRoom('foyer'), masthead)).toBe(
-      'BARBIE — The Mysteries of a Philosopher',
+      'BARBIE — Mysteries of a Philosopher',
     );
   });
 

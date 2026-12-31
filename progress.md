@@ -1053,13 +1053,113 @@ also accepted as an alias of `/visuals`. *Intellectual Genealogy → Podcast*.
   `/unfinished`, `/members-library` respond 200; `/genealogy` resolves to
   Podcast and `/red-thread` to Visuals; gates fail closed with credentials
   unset; headless Chromium reports no page errors at desktop routes.
-- [ ] Note from live check (not yet actioned): `frontend/vercel.json` sets no
-  `Cache-Control` headers, so hashed `/assets/*` are served
-  `max-age=0, must-revalidate` (Vercel CDN still caches them). `render.yaml`
-  already sets immutable asset caching; mirror it in `vercel.json` if Vercel
-  remains the host.
+- [x] **Asset caching** (open Stage 10 note, closed in Stage 11):
+  `frontend/vercel.json` now sets `Cache-Control: public,
+  max-age=31536000, immutable` for `/assets/*` and `/fonts/*`, mirroring
+  `render.yaml`; verified live on the preview deployment.
 - [ ] **Author input still open** — real content (UIs are verified with
   temporary fixtures only), credentials, API host choice.
+
+### Stage 11 — Directive pass: entrance rework, branding, owner auth on Vercel (2026-12-29)
+
+Nine-point directive audited against the Stage 10 tree; only genuine gaps
+were built. The Podcast/Visuals renames (§6/§7) were already complete —
+re-verified here, not redone.
+
+- [x] **Entrance (§1)** — the star runs a seven-phase journey
+  (`hidden → intro → dim → gone → bright → travel → rest`): it slides in
+  beside the subtitle to introduce *Mysteries of a Philosopher* (revealed by
+  the star via `data-subtitle="shown"`), dims and vanishes, returns
+  brighter, then travels a quadratic path measured from the subtitle's
+  bounding box so it never crosses the wordmark or subtitle, and settles at
+  rest blinking and bouncing as the invitation. Tapping it runs the
+  existing page-flip; the Enter button is gone. The cover keeps pink BARBIE
+  typography on ivory (light) / burgundy velvet (dark) with new ornate gold
+  corner flourishes and double rails — centre uncluttered. Fixes from
+  screenshot review: focus ring changed from pink (read as a badge) to a
+  gold orbit; rest point moved off the bottom-right flourish (its own small
+  star read as a duplicate); removed the `starBusyRef` guard that froze the
+  star at `hidden` under React StrictMode's double effect in dev.
+- [x] **Gate relocation** — `EntranceGate` moved from `App.tsx` into
+  `RootLayout` inside the router, so only book rooms are covered: deep
+  links to `/owner/login` and `/admin/exchange` open directly, while a
+  fresh session still meets the cover at `/unfinished` and every room URL
+  (public behaviour unchanged).
+- [x] **Branding (§3)** — persistent chrome tab on all pages reads
+  `Barbie — Mysteries of a Philosopher` (`RoomChrome` `data-brand-tab`,
+  ellipsised on narrow screens); the Foyer shows *A Personal Archive of
+  thought, …* directly beneath the BARBIE masthead and the duplicate
+  subtitle line was removed from the introduction. Homepage layout and the
+  rest of its content untouched; the tab is chrome, never homepage content.
+- [x] **Touch/scroll/performance (§2/§4)** — `.pt` keeps `touch-action:
+  pan-y`; a centre touch never claims the surface, captures the pointer or
+  rasterises until horizontal intent locks, so vertical scroll and the
+  horizontal flip stay independent with no artificial resistance;
+  `vercel.json` now sends `immutable, max-age=31536000` for `/assets/*`
+  and `/fonts/*` (closing the open Stage 10 cache note) and `index.html`
+  preloads both display fonts.
+- [x] **Owner authentication foundation (§5)** — zero-dependency, no
+  database, no paid service, no registration anywhere:
+  - `scripts/owner-store.ts` — the one OWNER record (scrypt hash, salt,
+    password epoch, recovery hash); `FileOwnerStore` (`.owner/owner.json`,
+    git-ignored, 0600) and `EnvOwnerStore` (`OWNER_RECORD`, read-only →
+    501 with the CLI instruction on any mutation).
+  - `scripts/owner-auth.ts` — the shared rules: scrypt verify, stateless
+    HMAC session cookies (TTL + epoch revocation), per-IP rate limits,
+    origin check, 120-bit Crockford recovery codes, and the HTTP-free
+    `createOwnerApi` (`health/session/login/logout/recover/password`;
+    register does not exist → 404).
+  - `scripts/owner-server.ts` — `node:http` transport plus the CLI
+    (`setup|serve|status|set-password|recover|export-env`) with hidden
+    password prompts; now run via `tsx` since the shared chain uses
+    canonical `.js` specifiers.
+  - `api/owner/[...slug].ts` — the Vercel serverless entry sharing the
+    same code verbatim; helper-aware (`req.body`, `res.json`), accepts the
+    catch-all as `slug` or `...slug`, answers `no-store` JSON.
+  - Browser side: `src/lib/ownerApi.ts` (treats an HTML response as
+    "API unavailable"), `src/lib/owner.ts` server-session latch,
+    `/owner/login` (private door; no Author Access control exists
+    publicly), Sign out in chrome, and `UnfinishedArchivePage` probing the
+    server session first — the passphrase latch is a fallback only when the
+    API is unreachable.
+  - `VITE_OWNER_EMAIL` / `VITE_OWNER_PASSWORD` removed: build-time
+    credentials in the bundle violated the directive; a dist scan confirms
+    no credential material anywhere. Unauthenticated visitors see the
+    unchanged public site.
+- [x] **Platform bugs found by live verification, fixed** —
+  1. the SPA catch-all rewrite in `vercel.json` outranked the function
+     route, so `/api/owner/*` served `index.html` (GET) or 405 (POST); the
+     rewrite now excludes `/api/owner/`;
+  2. `tsc` emitted the function with `.ts` import specifiers the bundle
+     does not contain (guaranteed cold-start crash); the api→scripts chain
+     now uses canonical `.js` specifiers plus
+     `/// <reference types="node" />`, so the platform type-check is clean
+     and the emitted handler runs under plain Node;
+  3. the catch-all parameter arrives as `...slug`, not `slug` — the entry
+     accepts both.
+- [x] **Verification** — `npm run lint` clean, `npx tsc -b` clean,
+  `npm test` **296/296** (17 files; +8 driving the serverless handler with
+  fake req/res: both slug spellings, fail-closed 503, register 404,
+  cross-origin 403, cookie clearing), `npm run build` green, dist scan
+  credential-free. Headless Chromium, 51 checks: entrance wordmark, star
+  phases, gold rails and flourishes, rest invite, no Enter button, star
+  never overlaps text, star tap → page-flip → branding tab; homepage
+  tagline adjacency and no duplicate subtitle; `/podcast`, `/visuals`,
+  `/red-theory` alias and branding on each page with no stale room names;
+  wheel scroll inside `.room__scroll`, horizontal drag locks and turns the
+  page, vertical drag does not; dark-theme entrance is burgundy velvet;
+  tablet 834×1112 tap enters. Full owner E2E through the dev proxy: login
+  (HttpOnly cookie) → session → sign-out → gate closed again. Preview
+  deploy probed live on Vercel: `health` 200 `configured:false`,
+  `session` 200, `login` 503 fail-closed, `register` 404, `logout` 200,
+  every SPA route 200, assets `immutable`.
+- [ ] Still with the author: provision the OWNER record for the deployed
+  instance (`npm run owner -- setup` locally, or `export-env` →
+  `OWNER_RECORD` env on the project), decide whether to promote the
+  preview (`vercel deploy --prod`), publish real content, choose the
+  Exchange API host. Note: `vercel curl` added a Deployment Protection
+  automation-bypass secret to the project — revoke it in project settings
+  if unwanted.
 
 ---
 
@@ -1070,11 +1170,14 @@ also accepted as an alias of `/visuals`. *Intellectual Genealogy → Podcast*.
   Add only original work — `npm run new-entry -- <room> "Title"` scaffolds a
   draft stub in the right file. `npm test` will catch a dangling `related[]`
   ref or a drifted title index.
-- [ ] **Owner / member credentials.** Set `VITE_OWNER_EMAIL` +
-  `VITE_OWNER_PASSWORD` (preferred owner login) and/or
-  `VITE_OWNER_PASSPHRASE` / `VITE_MEMBER_PASSPHRASE` in `frontend/.env` at
-  build time. Unset, the gates stay locked (fail closed). These are
-  static-site latches inlined into the bundle — not server auth.
+- [ ] **Owner / member credentials.** Owner sign-in is server-side now
+  (Stage 11): provision the OWNER record with `npm run owner -- setup`
+  (local file store) or `npm run owner -- export-env` → set `OWNER_RECORD`
+  on the Vercel project — never in the frontend. Unset, the API fails
+  closed (503) and says so. `VITE_OWNER_PASSPHRASE` remains an optional
+  static fallback latch for `/unfinished` when the API is unreachable, and
+  `VITE_MEMBER_PASSPHRASE` still gates `/members-library`; both are
+  inlined into the bundle by design.
 - [ ] **Collaborations (The Exchange) has no host.** `render.yaml` and
   `vercel.json` deploy the site statically, so `npm run exchange` only runs
   on a machine that has it. Decide whether to host the API somewhere, or
@@ -1108,11 +1211,15 @@ for the author's own words or secrets.
 
 ### Credentials & configuration (not in the repo)
 
-- [ ] **`VITE_OWNER_EMAIL` + `VITE_OWNER_PASSWORD`** — preferred owner login
-  for `/unfinished` (set both in `frontend/.env` at build time). Unset, the
-  gate falls back to the passphrase, or stays locked if that is also unset.
-- [ ] **`VITE_OWNER_PASSPHRASE`** — optional fallback gate phrase for
-  `/unfinished` when email/password are not set.
+- [ ] **`OWNER_RECORD`** — the server-side owner record for the deployed
+  API (Stage 11): run `npm run owner -- setup` for the local file store,
+  or `npm run owner -- export-env` and set the printed `OWNER_RECORD`
+  value as a Vercel environment variable (server-side only). Unset, the
+  API fails closed with 503 and no session ever opens. **Author must
+  choose the real email/password** — none are invented here, and nothing
+  is stored in the repository or the frontend bundle.
+- [ ] **`VITE_OWNER_PASSPHRASE`** — optional static fallback latch for
+  `/unfinished` when the owner API is unreachable (kept from Stage 9).
 - [ ] **`VITE_MEMBER_PASSPHRASE`** — for `/members-library`.
 - [ ] **`VITE_EXCHANGE_API_BASE`** — only when the Collaborations API is
   hosted somewhere real; default is same-origin `/api/exchange`. Do not
@@ -1151,13 +1258,14 @@ paragraphs were replaced with short labelled lines in Stage 7 —
   With no host, every form already falls back to a letter in the reader's mail
   app — the site is usable either way.
 - [ ] Whether the moderation password will be set per environment or shared.
-- [x] Owner credentials are no longer in source. Set
-  `VITE_OWNER_EMAIL` + `VITE_OWNER_PASSWORD` (preferred) and/or
-  `VITE_OWNER_PASSPHRASE` / `VITE_MEMBER_PASSPHRASE` in `frontend/.env`
-  at build time (template: `frontend/.env.example`). Unset, the gates fail
-  closed and say so. **Author must choose the real values** — none are
-  invented here. On a static site the value still ships in the JS bundle
-  (latch, not server security).
+- [x] Owner credentials are no longer in source and no longer in the
+  bundle: `VITE_OWNER_EMAIL` / `VITE_OWNER_PASSWORD` were removed in
+  Stage 11 — sign-in is server-side (scrypt record + HTTP-only session
+  cookie). **Author must choose the real values**: `npm run owner -- setup`
+  (file store) or `export-env` → `OWNER_RECORD` env on the project. Unset,
+  the API fails closed and says so. `VITE_OWNER_PASSPHRASE` /
+  `VITE_MEMBER_PASSPHRASE` remain optional static latches (inlined by
+  design) for `/unfinished` fallback and `/members-library`.
 
 ---
 
@@ -1165,7 +1273,7 @@ paragraphs were replaced with short labelled lines in Stage 7 —
 
 - Exclusively original work; no invented articles, biographies, testimonials, or placeholder intellectual content.
 - Clearly identified empty states where content has not been added.
-- No paid services, databases, authentication, or complex backend infrastructure.
+- No paid services, databases, authentication, or complex backend infrastructure. (Stage 11's owner sign-in is self-hosted and zero-dependency — Node built-ins only, file/env record, no auth service, no database, no paid provider — and nothing about it is committed to the repository.)
 - Preserve reusable code and assets; do not rebuild working components unnecessarily.
 - Respect reduced motion and provide an animation-failure escape hatch.
 
@@ -1230,3 +1338,8 @@ paragraphs were replaced with short labelled lines in Stage 7 —
 | 2026-12-28 | Podcast episodes carry optional `audio`/`duration`/`episode`; Visuals works carry `media[]` images/video; old URLs redirect | Done |
 | 2026-12-28 | Draft titles never resolve at ordinary room URLs; only `/unfinished` exposes unfinished titles | Done |
 | 2026-12-28 | Vercel Root Directory fixed `.` → `frontend` (Vite: `npm ci`, `npm run build`, `dist`); Git pushes auto-deploy to https://the-reading-salon-nine.vercel.app | Done |
+| 2026-12-29 | Entrance subtitle reads exactly *Mysteries of a Philosopher* (no leading “The”) on the cover, in document titles and in the branding tab | Approved |
+| 2026-12-29 | Entrance ground: ivory in light mode, burgundy velvet in dark mode; pink wordmark and gold ornament unchanged | Approved |
+| 2026-12-29 | Branding tab `Barbie — Mysteries of a Philosopher` persists on every page as chrome; homepage keeps its own tagline under the masthead | Approved |
+| 2026-12-29 | Owner auth is server-side and zero-dependency (scrypt + HMAC session cookies, one OWNER record, recovery codes, rate limits); build-time `VITE_OWNER_EMAIL`/`VITE_OWNER_PASSWORD` removed from the bundle | Done |
+| 2026-12-29 | Vercel SPA rewrite excludes `/api/owner/*` so the serverless owner API routes ahead of `index.html`; shared chain uses canonical `.js` specifiers so the emitted function runs | Done |

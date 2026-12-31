@@ -547,6 +547,6 @@ export function directionFor(
  */
 export function documentTitleFor(room: Room | undefined, _masthead: string): string {
   if (!room) return 'Page not found';
-  if (room.id === 'foyer') return 'BARBIE — The Mysteries of a Philosopher';
+  if (room.id === 'foyer') return 'BARBIE — Mysteries of a Philosopher';
   return room.title;
 }

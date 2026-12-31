@@ -43,7 +43,8 @@ export function FoyerPage() {
         <div className="room__inner">
           <header>
             <h1 className="room__title room__title--masthead">{site.masthead}</h1>
-            <p className="foyer__subtitle mt-4">{site.subtitle}</p>
+            {/* The archive's own line sits directly beneath the name; the
+                brand subtitle lives only in the persistent chrome tab. */}
             <p className="foyer__tagline mt-4">{site.tagline}</p>
           </header>
 

@@ -1,12 +1,14 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import {
   getOwnerView,
   isOwnerUnlocked,
   lockOwner,
   setOwnerView,
+  setServerOwnerSession,
   subscribeOwner,
   type OwnerView,
 } from './owner';
+import { fetchOwnerSession } from './ownerApi';
 
 /* ---------------------------------------------------------------------------
    Owner session + Reader/Author view, as a tiny external store so the chrome
@@ -47,4 +49,28 @@ export function useOwnerSession(): {
 export function useAuthorView(): boolean {
   const value = useSyncExternalStore(subscribe, snapshot, () => 'out:reader');
   return value.endsWith(':author');
+}
+
+/**
+ * Ask the server once per page load whether this browser holds a live
+ * session, and mirror the answer into the owner latch.
+ *
+ * The cookie is HTTP-only, so this round trip is the only way the front end
+ * can ever know — it trusts the server's word and nothing it stored itself.
+ * An absent endpoint answers "no session" and the public site is untouched.
+ */
+export function useOwnerSessionSync(): void {
+  useEffect(() => {
+    let cancelled = false;
+    void fetchOwnerSession()
+      .then((session) => {
+        if (!cancelled) setServerOwnerSession(session.authenticated, session.email);
+      })
+      .catch(() => {
+        /* no endpoint, or it hiccuped: the latch stays exactly as it is */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 }
